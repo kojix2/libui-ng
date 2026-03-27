@@ -40,6 +40,7 @@ static void uiMultilineEntryDestroy(uiControl *c)
 
 	customFont = e->customFont;
 	uiWindowsUnregisterWM_COMMANDHandler(e->hwnd);
+	uiprivDestroyTooltip(c);
 	uiWindowsEnsureDestroyWindow(e->hwnd);
 	if (customFont != NULL && DeleteObject(customFont) == 0)
 		logLastError(L"error deleting multiline entry font");
