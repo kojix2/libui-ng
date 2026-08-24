@@ -199,6 +199,7 @@ void uiUninit(void)
 	uiprivUninitQueue();
 	uiprivControlDestroyUninit();
 	uiprivUninitTimers();
+	uiprivUninitImageView();
 	uiprivUninitImage();
 	uninitMenus();
 	unregisterD2DScratchClass();
