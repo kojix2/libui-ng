@@ -25,6 +25,7 @@ QA_DECLARE_TEST(entryOverflowText);
 QA_DECLARE_TEST(labelMultiLine);
 QA_DECLARE_TEST(labelVerticalAlignment);
 QA_DECLARE_TEST(labelCompactGroup);
+QA_DECLARE_TEST(labelFontSize);
 
 QA_DECLARE_TEST(imageViewLayout);
 
@@ -34,6 +35,8 @@ QA_DECLARE_TEST(layoutRadioButtons);
 QA_DECLARE_TEST(layoutContainers);
 QA_DECLARE_TEST(layoutGrid);
 QA_DECLARE_TEST(layoutSpinboxBaseline);
+
+QA_DECLARE_TEST(multilineEntryFontSize);
 
 QA_DECLARE_TEST(radioButtonsOnSelected);
 
