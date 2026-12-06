@@ -22,7 +22,7 @@ static void uiMultilineEntryDestroy(uiControl *c)
 {
 	uiMultilineEntry *e = uiMultilineEntry(c);
 
-	g_object_unref(e->widget);
+	uiprivUnixControlFreeWidget(e->widget);
 	g_object_unref(e->fontProvider);
 	uiFreeControl(c);
 }
