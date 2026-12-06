@@ -24,8 +24,9 @@ static HWND createTooltipForControl(HWND tool, const WCHAR *text)
 		return NULL;
 	}
 
+	// Keep the tooltip topmost without raising its owner window.
 	SetWindowPos(tooltip, HWND_TOPMOST, 0, 0, 0, 0,
-		SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE);
+		SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE | SWP_NOOWNERZORDER);
 
 	ti.cbSize = sizeof (ti);
 	ti.uFlags = TTF_IDISHWND | TTF_SUBCLASS;
