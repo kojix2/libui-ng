@@ -1,4 +1,5 @@
 #include "../../ui.h"
+#include <stdio.h>
 #include <windows.h>
 #include <commctrl.h>
 
@@ -63,6 +64,56 @@ static int spinboxTooltipSurvivesRelayout(void)
 	return ok;
 }
 
+static int windowIsAbove(HWND front, HWND back)
+{
+	HWND next;
+
+	for (next = GetWindow(front, GW_HWNDNEXT); next != NULL;
+		next = GetWindow(next, GW_HWNDNEXT))
+		if (next == back)
+			return 1;
+	return 0;
+}
+
+static int tooltipKeepsOwnerZOrder(void)
+{
+	uiWindow *owner, *other;
+	uiLabel *label;
+	HWND ownerHandle, otherHandle, labelHandle;
+	int offscreenX, y, ok;
+	UINT showFlags = SWP_NOSIZE | SWP_NOACTIVATE | SWP_SHOWWINDOW;
+
+	owner = uiNewWindow("Tooltip owner", 200, 100, 0);
+	other = uiNewWindow("Other window", 200, 100, 0);
+	label = uiNewLabel("status");
+	uiWindowSetChild(owner, uiControl(label));
+	ownerHandle = (HWND) uiControlHandle(uiControl(owner));
+	otherHandle = (HWND) uiControlHandle(uiControl(other));
+	labelHandle = (HWND) uiControlHandle(uiControl(label));
+	// Win32 does not reorder a hidden owner the same way as a visible one.
+	offscreenX = GetSystemMetrics(SM_XVIRTUALSCREEN) + GetSystemMetrics(SM_CXVIRTUALSCREEN);
+	y = GetSystemMetrics(SM_YVIRTUALSCREEN);
+	ok = SetWindowPos(ownerHandle, HWND_TOP, offscreenX, y, 0, 0, showFlags);
+	uiControlSetTooltip(uiControl(label), "initial tooltip");
+	ok = SetWindowPos(otherHandle, HWND_TOP, offscreenX, y, 0, 0, showFlags) && ok &&
+		windowIsAbove(otherHandle, ownerHandle);
+	if (!ok)
+		fputs("Could not establish initial window order for tooltip test.\n", stderr);
+	else {
+		uiControlSetTooltip(uiControl(label), "replacement tooltip");
+		if (!windowIsAbove(otherHandle, ownerHandle)) {
+			fputs("Updating a tooltip changed the window order.\n", stderr);
+			ok = 0;
+		} else if (tooltipsFor(labelHandle) != 1) {
+			fputs("Updating a tooltip lost the tooltip.\n", stderr);
+			ok = 0;
+		}
+	}
+	uiControlDestroy(uiControl(other));
+	uiControlDestroy(uiControl(owner));
+	return ok;
+}
+
 int main(void)
 {
 	uiInitOptions options = { 0 };
@@ -87,6 +138,7 @@ int main(void)
 	uiControlSetTooltip(uiControl(imageView), "image view tooltip");
 	uiControlDestroy(uiControl(imageView));
 	ok = spinboxTooltipSurvivesRelayout();
+	ok = tooltipKeepsOwnerZOrder() && ok;
 	uiUninit();
 	if (GetClassInfoW(imageViewInstance, L"libui_uiImageViewClass", &imageViewClass))
 		ok = 0;
