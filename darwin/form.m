@@ -197,7 +197,8 @@ struct uiForm {
 	}
 	if (firstStretchy != nil && hasNonStretchy) {
 		constraint = uiprivMkExpansionConstraint(firstStretchy, self,
-			NSLayoutAttributeHeight, stretchyCount, @"uiForm prefer expanding stretchy rows");
+			NSLayoutAttributeHeight, 1.0 / stretchyCount,
+			@"uiForm prefer expanding stretchy rows");
 		[self addConstraint:constraint];
 		[self->stretchyConstraints addObject:constraint];
 	}

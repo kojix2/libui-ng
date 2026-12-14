@@ -158,7 +158,7 @@ struct uiBox {
 	}
 	if (firstStretchy != nil && hasNonStretchy) {
 		constraint = uiprivMkExpansionConstraint(firstStretchy, self,
-			self->primarySize, stretchyCount,
+			self->primarySize, 1.0 / stretchyCount,
 			@"uiBox prefer expanding stretchy children");
 		[self addConstraint:constraint];
 		[self->stretchyConstraints addObject:constraint];

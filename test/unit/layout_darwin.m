@@ -266,6 +266,69 @@ static void gridReservesSpareSpaceForExpandableTracks(void **state)
 	uiControlDestroy(uiControl(grid));
 }
 
+static void gridGivesSpareSpaceToMergedExpandableRows(void **state)
+{
+	uiGrid *grid;
+	uiSpinbox *spinbox;
+	uiTab *tab;
+	uiTab *secondTab;
+	NSView *gridView;
+	NSView *spinboxView;
+	NSView *tabView;
+	NSView *secondView;
+	CGFloat compactHeight;
+	CGFloat tabHeight;
+	CGFloat secondHeight;
+
+	(void) state;
+	grid = uiNewGrid();
+	uiGridSetPadded(grid, 1);
+	spinbox = uiNewSpinbox(0, 100);
+	tab = uiNewTab();
+	uiTabAppend(tab, "Entry", uiControl(uiNewEntry()));
+	uiGridAppend(grid, uiControl(spinbox), 0, 0, 1, 1, 1, uiAlignFill, 0, uiAlignFill);
+	uiGridAppend(grid, uiControl(tab), 0, 1, 1, 2, 1, uiAlignFill, 1, uiAlignFill);
+
+	gridView = controlView(uiControl(grid));
+	spinboxView = controlView(uiControl(spinbox));
+	tabView = controlView(uiControl(tab));
+	compactHeight = [spinboxView intrinsicContentSize].height;
+	[gridView setFrameSize:NSMakeSize(420, 320)];
+	[gridView layoutSubtreeIfNeeded];
+	assertNear(NSHeight([spinboxView frame]), compactHeight);
+	tabHeight = NSHeight([tabView frame]);
+
+	[gridView setFrameSize:NSMakeSize(420, 440)];
+	[gridView layoutSubtreeIfNeeded];
+	assertNear(NSHeight([spinboxView frame]), compactHeight);
+	assertNear(NSHeight([tabView frame]), tabHeight + 120);
+
+	secondTab = uiNewTab();
+	uiTabAppend(secondTab, "Second", uiControl(uiNewEntry()));
+	uiGridAppend(grid, uiControl(secondTab), 0, 3, 1, 1, 1, uiAlignFill, 1, uiAlignFill);
+	secondView = controlView(uiControl(secondTab));
+	[gridView layoutSubtreeIfNeeded];
+	tabHeight = NSHeight([tabView frame]);
+	secondHeight = NSHeight([secondView frame]);
+
+	[gridView setFrameSize:NSMakeSize(420, 560)];
+	[gridView layoutSubtreeIfNeeded];
+	assertNear(NSHeight([spinboxView frame]), compactHeight);
+	assert_true(NSHeight([tabView frame]) > tabHeight);
+	assert_true(NSHeight([secondView frame]) > secondHeight);
+
+	// With the compact row hidden, the remaining rows still share the space.
+	uiControlHide(uiControl(spinbox));
+	[gridView layoutSubtreeIfNeeded];
+	tabHeight = NSHeight([tabView frame]);
+	secondHeight = NSHeight([secondView frame]);
+	[gridView setFrameSize:NSMakeSize(420, 440)];
+	[gridView layoutSubtreeIfNeeded];
+	assert_true(NSHeight([tabView frame]) < tabHeight);
+	assert_true(NSHeight([secondView frame]) < secondHeight);
+	uiControlDestroy(uiControl(grid));
+}
+
 static void tabReservesRoomForItsSelectedPage(void **state)
 {
 	uiBox *box;
@@ -722,6 +785,7 @@ int main(void)
 		cmocka_unit_test(boxKeepsNestedBoxCompactWhileStretchyChildrenShareSpace),
 		cmocka_unit_test(formGivesSpareHeightToStretchyRows),
 		cmocka_unit_test(gridReservesSpareSpaceForExpandableTracks),
+		cmocka_unit_test(gridGivesSpareSpaceToMergedExpandableRows),
 		cmocka_unit_test(tabReservesRoomForItsSelectedPage),
 		cmocka_unit_test(nonStretchyMultilineEntryKeepsAnEditingViewport),
 		cmocka_unit_test(formTracksCenteredSpinboxBaseline),

@@ -96,7 +96,7 @@ extern void uiprivUninitAlloc(void);
 // autolayout.m
 extern NSLayoutConstraint *uiprivMkConstraint(id view1, NSLayoutAttribute attr1, NSLayoutRelation relation, id view2, NSLayoutAttribute attr2, CGFloat multiplier, CGFloat c, NSString *desc);
 extern NSLayoutConstraint *uiprivMkExpansionConstraint(NSView *child, NSView *container,
-	NSLayoutAttribute size, NSUInteger count, NSString *description);
+	NSLayoutAttribute size, CGFloat share, NSString *description);
 extern void uiprivJiggleViewLayout(NSView *view);
 typedef struct uiprivSingleChildConstraints uiprivSingleChildConstraints;
 struct uiprivSingleChildConstraints {

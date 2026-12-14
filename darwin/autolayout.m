@@ -17,7 +17,7 @@ NSLayoutConstraint *uiprivMkConstraint(id view1, NSLayoutAttribute attr1, NSLayo
 }
 
 NSLayoutConstraint *uiprivMkExpansionConstraint(NSView *child, NSView *container,
-	NSLayoutAttribute size, NSUInteger count, NSString *description)
+	NSLayoutAttribute size, CGFloat share, NSString *description)
 {
 	NSLayoutConstraint *constraint;
 
@@ -25,7 +25,7 @@ NSLayoutConstraint *uiprivMkExpansionConstraint(NSView *child, NSView *container
 	// composite view has no intrinsic size. Prefer the largest equal share
 	// while respecting compression resistance and inter-item spacing.
 	constraint = uiprivMkConstraint(child, size, NSLayoutRelationEqual,
-		container, size, 1.0 / (CGFloat) count, 0, description);
+		container, size, share, 0, description);
 	[constraint setPriority:NSLayoutPriorityDefaultLow + 1];
 	return constraint;
 }

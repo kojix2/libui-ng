@@ -194,7 +194,9 @@ static NSView *newCellView(gridChild *child)
 	return container;
 }
 
-static void addTrackExpansionConstraints(NSGridView *grid, NSView **views,
+// Return the total number of expanding tracks when merged cells must
+// represent some of them instead of individual sizing views.
+static int addTrackExpansionConstraints(NSGridView *grid, NSView **views,
 	const BOOL *expanded, int count, NSLayoutAttribute size)
 {
 	NSView *first;
@@ -224,9 +226,37 @@ static void addTrackExpansionConstraints(NSGridView *grid, NSView **views,
 		[constraint setPriority:NSLayoutPriorityDefaultHigh];
 		[grid addConstraint:constraint];
 	}
-	if (first != nil && expandedCount < count && allExpandedTracksHaveViews)
+	if (expandedCount == count && allExpandedTracksHaveViews)
+		return 0;
+	if (first != nil)
 		[grid addConstraint:uiprivMkExpansionConstraint(first, grid, size,
-			(NSUInteger) expandedCount, @"uiGrid prefer expanding marked tracks")];
+			1.0 / expandedCount, @"uiGrid prefer expanding marked tracks")];
+	return allExpandedTracksHaveViews ? 0 : expandedCount;
+}
+
+static void addSpanningExpansionConstraint(NSGridView *grid, NSGridCell *cell,
+	NSView **views, const BOOL *expanded, int start, int span,
+	int expandedCount, NSLayoutAttribute size)
+{
+	BOOL missingTrack;
+	int i;
+
+	if (expandedCount == 0 || span < 2)
+		return;
+	missingTrack = NO;
+	for (i = start; i < start + span; i++) {
+		if (!expanded[i])
+			return;
+		if (views[i] == nil)
+			missingTrack = YES;
+	}
+	if (!missingTrack)
+		return;
+
+	// A merged cell can cover expandable tracks that have no individual
+	// sizing views. Reserve their combined share on the merged cell itself.
+	[grid addConstraint:uiprivMkExpansionConstraint([cell contentView], grid,
+		size, (CGFloat) span / expandedCount, @"uiGrid prefer expanding merged tracks")];
 }
 
 @implementation gridView
@@ -340,6 +370,7 @@ static void addTrackExpansionConstraints(NSGridView *grid, NSView **views,
 	BOOL first;
 	int xmin, ymin, xmax, ymax;
 	int xcount, ycount;
+	int mergedColumnExpansion, mergedRowExpansion;
 	int x, y, xx, yy;
 	int cellCount;
 	BOOL *expandedColumns, *expandedRows;
@@ -540,10 +571,26 @@ static void addTrackExpansionConstraints(NSGridView *grid, NSView **views,
 			[sizingView release];
 		}
 
-	addTrackExpansionConstraints(self->nativeGrid, columnViews,
-		expandedColumns, xcount, NSLayoutAttributeWidth);
-	addTrackExpansionConstraints(self->nativeGrid, rowViews,
-		expandedRows, ycount, NSLayoutAttributeHeight);
+	mergedColumnExpansion = addTrackExpansionConstraints(self->nativeGrid,
+		columnViews, expandedColumns, xcount, NSLayoutAttributeWidth);
+	mergedRowExpansion = addTrackExpansionConstraints(self->nativeGrid,
+		rowViews, expandedRows, ycount, NSLayoutAttributeHeight);
+	if (mergedColumnExpansion != 0 || mergedRowExpansion != 0)
+		for (child in self->children) {
+			NSGridCell *cell;
+
+			if (!uiControlVisible(child.control))
+				continue;
+			x = child.left - xmin;
+			y = child.top - ymin;
+			cell = [self->nativeGrid cellAtColumnIndex:x rowIndex:y];
+			addSpanningExpansionConstraint(self->nativeGrid, cell,
+				columnViews, expandedColumns, x, child.xspan,
+				mergedColumnExpansion, NSLayoutAttributeWidth);
+			addSpanningExpansionConstraint(self->nativeGrid, cell,
+				rowViews, expandedRows, y, child.yspan,
+				mergedRowExpansion, NSLayoutAttributeHeight);
+		}
 
 	uiprivFree(rowViews);
 	uiprivFree(columnViews);
