@@ -63,14 +63,17 @@ static void spinboxHasStableNaturalWidthAndHeight(void **state)
 	assertNear(natural.width,
 		[field intrinsicContentSize].width +
 		[stepper intrinsicContentSize].width);
-	assert_true(natural.height == NSViewNoIntrinsicMetric);
+	assertNear(natural.height, MAX([field intrinsicContentSize].height,
+		[stepper intrinsicContentSize].height));
 
 	uiSpinboxSetValue(spinbox, 1);
 	changed = [view intrinsicContentSize];
 	assertNear(changed.width, natural.width);
+	assertNear(changed.height, natural.height);
 	uiSpinboxSetValue(spinbox, 1000);
 	changed = [view intrinsicContentSize];
 	assertNear(changed.width, natural.width);
+	assertNear(changed.height, natural.height);
 
 	[view setFrameSize:NSMakeSize(natural.width, 80)];
 	[view layoutSubtreeIfNeeded];
@@ -89,6 +92,258 @@ static void spinboxHasStableNaturalWidthAndHeight(void **state)
 	assertNear([view firstBaselineOffsetFromTop], expectedBaseline);
 
 	uiControlDestroy(uiControl(spinbox));
+}
+
+static void boxGivesSpareHeightToStretchyTab(void **state)
+{
+	uiBox *box;
+	uiBox *page;
+	uiEntry *entry;
+	uiSpinbox *spinbox;
+	uiTab *tab;
+	NSView *boxView;
+	NSView *spinboxView;
+	NSView *tabView;
+	CGFloat tabHeight;
+
+	(void) state;
+	box = uiNewVerticalBox();
+	spinbox = uiNewSpinbox(0, 100);
+	tab = uiNewTab();
+	page = uiNewHorizontalBox();
+	entry = uiNewEntry();
+	uiBoxAppend(page, uiControl(entry), 1);
+	uiTabAppend(tab, "Entry", uiControl(page));
+	uiTabAppend(tab, "Empty", uiControl(uiNewHorizontalBox()));
+	uiBoxAppend(box, uiControl(spinbox), 0);
+	uiBoxAppend(box, uiControl(tab), 1);
+
+	boxView = controlView(uiControl(box));
+	spinboxView = controlView(uiControl(spinbox));
+	tabView = controlView(uiControl(tab));
+	[boxView setFrameSize:NSMakeSize(400, 200)];
+	[boxView layoutSubtreeIfNeeded];
+	assertNear(NSHeight([spinboxView frame]), [spinboxView intrinsicContentSize].height);
+	assert_true(NSHeight([tabView frame]) > 100);
+	tabHeight = NSHeight([tabView frame]);
+
+	[boxView setFrameSize:NSMakeSize(400, 320)];
+	[boxView layoutSubtreeIfNeeded];
+	assertNear(NSHeight([spinboxView frame]), [spinboxView intrinsicContentSize].height);
+	assertNear(NSHeight([tabView frame]), tabHeight + 120);
+	uiControlDestroy(uiControl(box));
+}
+
+static void boxKeepsNestedBoxCompactWhileStretchyChildrenShareSpace(void **state)
+{
+	uiBox *box;
+	uiBox *nested;
+	uiRadioButtons *radio;
+	uiEntry *first;
+	uiEntry *second;
+	NSView *boxView;
+	NSView *nestedView;
+	NSView *firstView;
+	NSView *secondView;
+	CGFloat naturalHeight;
+	CGFloat share;
+
+	(void) state;
+	box = uiNewVerticalBox();
+	nested = uiNewVerticalBox();
+	radio = uiNewRadioButtons();
+	uiRadioButtonsAppend(radio, "One");
+	uiRadioButtonsAppend(radio, "Two");
+	uiBoxAppend(nested, uiControl(radio), 1);
+	nestedView = controlView(uiControl(nested));
+	naturalHeight = [nestedView fittingSize].height;
+	assert_true(naturalHeight > 0);
+
+	first = uiNewEntry();
+	second = uiNewEntry();
+	uiBoxAppend(box, uiControl(nested), 0);
+	uiBoxAppend(box, uiControl(first), 1);
+	uiBoxAppend(box, uiControl(second), 1);
+
+	boxView = controlView(uiControl(box));
+	firstView = controlView(uiControl(first));
+	secondView = controlView(uiControl(second));
+	[boxView setFrameSize:NSMakeSize(400, 240)];
+	[boxView layoutSubtreeIfNeeded];
+	assertNear(NSHeight([nestedView frame]), naturalHeight);
+	share = NSHeight([firstView frame]);
+	assertNear(share, NSHeight([secondView frame]));
+	assert_true(share > 70);
+
+	uiControlHide(uiControl(first));
+	[boxView layoutSubtreeIfNeeded];
+	assertNear(NSHeight([nestedView frame]), naturalHeight);
+	assertNear(NSHeight([secondView frame]), 2 * share);
+	uiControlShow(uiControl(first));
+	[boxView layoutSubtreeIfNeeded];
+	assertNear(NSHeight([firstView frame]), share);
+	assertNear(NSHeight([secondView frame]), share);
+	uiControlDestroy(uiControl(box));
+}
+
+static void formGivesSpareHeightToStretchyRows(void **state)
+{
+	uiForm *form;
+	uiBox *nested;
+	uiMultilineEntry *entry;
+	NSView *formView;
+	NSView *nestedView;
+	NSView *entryView;
+	CGFloat compactHeight;
+	CGFloat stretchyHeight;
+
+	(void) state;
+	form = uiNewForm();
+	nested = uiNewVerticalBox();
+	uiBoxAppend(nested, uiControl(uiNewEntry()), 0);
+	entry = uiNewMultilineEntry();
+	uiFormAppend(form, "Fixed", uiControl(nested), 0);
+	uiFormAppend(form, "Stretchy", uiControl(entry), 1);
+
+	formView = controlView(uiControl(form));
+	nestedView = controlView(uiControl(nested));
+	entryView = controlView(uiControl(entry));
+	[formView setFrameSize:NSMakeSize(400, 240)];
+	[formView layoutSubtreeIfNeeded];
+	compactHeight = NSHeight([nestedView frame]);
+	stretchyHeight = NSHeight([entryView frame]);
+	assert_true(compactHeight < 60);
+	assert_true(stretchyHeight > 120);
+
+	[formView setFrameSize:NSMakeSize(400, 360)];
+	[formView layoutSubtreeIfNeeded];
+	assertNear(NSHeight([nestedView frame]), compactHeight);
+	assertNear(NSHeight([entryView frame]), stretchyHeight + 120);
+	uiControlDestroy(uiControl(form));
+}
+
+static void gridReservesSpareSpaceForExpandableTracks(void **state)
+{
+	uiGrid *grid;
+	uiSpinbox *spinbox;
+	uiEntry *wide;
+	uiEntry *tall;
+	NSView *gridView;
+	NSView *spinboxView;
+	NSView *wideView;
+	NSView *tallView;
+	NSSize compactSize;
+	CGFloat width;
+	CGFloat height;
+
+	(void) state;
+	grid = uiNewGrid();
+	spinbox = uiNewSpinbox(0, 100);
+	wide = uiNewEntry();
+	tall = uiNewEntry();
+	uiGridAppend(grid, uiControl(spinbox), 0, 0, 1, 1, 0, uiAlignFill, 0, uiAlignFill);
+	uiGridAppend(grid, uiControl(wide), 1, 0, 1, 1, 1, uiAlignFill, 0, uiAlignFill);
+	uiGridAppend(grid, uiControl(tall), 0, 1, 1, 1, 0, uiAlignFill, 1, uiAlignFill);
+
+	gridView = controlView(uiControl(grid));
+	spinboxView = controlView(uiControl(spinbox));
+	wideView = controlView(uiControl(wide));
+	tallView = controlView(uiControl(tall));
+	[gridView setFrameSize:NSMakeSize(400, 240)];
+	[gridView layoutSubtreeIfNeeded];
+	compactSize = [spinboxView frame].size;
+	assertNear(compactSize.width, [spinboxView intrinsicContentSize].width);
+	assertNear(compactSize.height, [spinboxView intrinsicContentSize].height);
+	width = NSWidth([wideView frame]);
+	height = NSHeight([tallView frame]);
+
+	[gridView setFrameSize:NSMakeSize(480, 360)];
+	[gridView layoutSubtreeIfNeeded];
+	assertNear(NSWidth([spinboxView frame]), compactSize.width);
+	assertNear(NSHeight([spinboxView frame]), compactSize.height);
+	assertNear(NSWidth([wideView frame]), width + 80);
+	assertNear(NSHeight([tallView frame]), height + 120);
+	uiControlDestroy(uiControl(grid));
+}
+
+static void tabReservesRoomForItsSelectedPage(void **state)
+{
+	uiBox *box;
+	uiBox *page;
+	uiBox *empty;
+	uiEntry *entry;
+	uiTab *tab;
+	NSTabView *tabView;
+	NSView *boxView;
+	NSView *entryView;
+	NSRect entryInTab;
+	CGFloat filledHeight;
+
+	(void) state;
+	box = uiNewVerticalBox();
+	tab = uiNewTab();
+	page = uiNewHorizontalBox();
+	entry = uiNewEntry();
+	uiBoxAppend(page, uiControl(entry), 1);
+	uiTabAppend(tab, "Entry", uiControl(page));
+	empty = uiNewHorizontalBox();
+	uiTabAppend(tab, "Empty", uiControl(empty));
+
+	uiBoxAppend(box, uiControl(tab), 0);
+	uiBoxAppend(box, uiControl(uiNewEntry()), 1);
+
+	boxView = controlView(uiControl(box));
+	tabView = (NSTabView *) controlView(uiControl(tab));
+	entryView = controlView(uiControl(entry));
+	[boxView setFrameSize:NSMakeSize(400, 240)];
+	[boxView layoutSubtreeIfNeeded];
+
+	entryInTab = [entryView convertRect:[entryView bounds] toView:tabView];
+	assert_true(NSContainsRect([tabView contentRect], entryInTab));
+	filledHeight = NSHeight([tabView frame]);
+	[boxView setFrameSize:NSMakeSize(400, 360)];
+	[boxView layoutSubtreeIfNeeded];
+	assertNear(NSHeight([tabView frame]), filledHeight);
+
+	uiTabSetSelected(tab, 1);
+	[boxView layoutSubtreeIfNeeded];
+	assert_true(NSHeight([tabView frame]) < filledHeight);
+	uiTabSetSelected(tab, 0);
+	[boxView layoutSubtreeIfNeeded];
+	assertNear(NSHeight([tabView frame]), filledHeight);
+	uiTabDelete(tab, 0);
+	uiControlDestroy(uiControl(page));
+	[boxView layoutSubtreeIfNeeded];
+	assert_true(NSHeight([tabView frame]) < filledHeight);
+	uiControlDestroy(uiControl(box));
+}
+
+static void nonStretchyMultilineEntryKeepsAnEditingViewport(void **state)
+{
+	uiBox *box;
+	uiMultilineEntry *entry;
+	NSView *boxView;
+	NSView *entryView;
+	CGFloat height;
+
+	(void) state;
+	box = uiNewVerticalBox();
+	entry = uiNewMultilineEntry();
+	uiBoxAppend(box, uiControl(entry), 0);
+	uiBoxAppend(box, uiControl(uiNewEntry()), 1);
+	boxView = controlView(uiControl(box));
+	entryView = controlView(uiControl(entry));
+	[boxView setFrameSize:NSMakeSize(400, 160)];
+	[boxView layoutSubtreeIfNeeded];
+	height = NSHeight([entryView frame]);
+	assert_true(height > 0);
+	assertNear(height, [entryView intrinsicContentSize].height);
+
+	uiMultilineEntrySetText(entry, "First row\nSecond row\nThird row\nFourth row");
+	[boxView setFrameSize:NSMakeSize(400, 320)];
+	[boxView layoutSubtreeIfNeeded];
+	assertNear(NSHeight([entryView frame]), height);
+	uiControlDestroy(uiControl(box));
 }
 
 static void formTracksCenteredSpinboxBaseline(void **state)
@@ -463,6 +718,12 @@ int main(void)
 {
 	const struct CMUnitTest tests[] = {
 		cmocka_unit_test(spinboxHasStableNaturalWidthAndHeight),
+		cmocka_unit_test(boxGivesSpareHeightToStretchyTab),
+		cmocka_unit_test(boxKeepsNestedBoxCompactWhileStretchyChildrenShareSpace),
+		cmocka_unit_test(formGivesSpareHeightToStretchyRows),
+		cmocka_unit_test(gridReservesSpareSpaceForExpandableTracks),
+		cmocka_unit_test(tabReservesRoomForItsSelectedPage),
+		cmocka_unit_test(nonStretchyMultilineEntryKeepsAnEditingViewport),
 		cmocka_unit_test(formTracksCenteredSpinboxBaseline),
 		cmocka_unit_test(minimumSizeBeforeAndAfterInsertionDoesNotConflict),
 		cmocka_unit_test(formUsesOptionalPreferredHeight),

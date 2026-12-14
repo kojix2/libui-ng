@@ -138,6 +138,9 @@ struct uiSpinbox {
 	if (fieldSize.width != NSViewNoIntrinsicMetric &&
 		stepperSize.width != NSViewNoIntrinsicMetric)
 		result.width = fieldSize.width + stepperSize.width;
+	if (fieldSize.height != NSViewNoIntrinsicMetric &&
+		stepperSize.height != NSViewNoIntrinsicMetric)
+		result.height = MAX(fieldSize.height, stepperSize.height);
 	return result;
 }
 

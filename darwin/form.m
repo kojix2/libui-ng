@@ -147,12 +147,16 @@ struct uiForm {
 	BOOL hasVisibleRows;
 	BOOL hasPreviousVisibleRow;
 	BOOL hasVerticalExpansion;
+	BOOL hasNonStretchy;
+	NSUInteger stretchyCount;
 
 	if ([self->stretchyConstraints count] != 0) {
 		[self removeConstraints:self->stretchyConstraints];
 		[self->stretchyConstraints removeAllObjects];
 	}
 	firstStretchy = nil;
+	hasNonStretchy = NO;
+	stretchyCount = 0;
 	labelColumnWidth = 0;
 	hasVisibleRows = NO;
 	hasPreviousVisibleRow = NO;
@@ -174,8 +178,11 @@ struct uiForm {
 		labelSize = [fc.label intrinsicContentSize];
 		if (labelColumnWidth < labelSize.width)
 			labelColumnWidth = labelSize.width;
-		if (!fc.stretchy)
+		if (!fc.stretchy) {
+			hasNonStretchy = YES;
 			continue;
+		}
+		stretchyCount++;
 		if (firstStretchy == nil) {
 			firstStretchy = [fc view];
 			continue;
@@ -185,6 +192,12 @@ struct uiForm {
 			firstStretchy, NSLayoutAttributeHeight,
 			1, 0,
 			@"uiForm stretchy constraint");
+		[self addConstraint:constraint];
+		[self->stretchyConstraints addObject:constraint];
+	}
+	if (firstStretchy != nil && hasNonStretchy) {
+		constraint = uiprivMkExpansionConstraint(firstStretchy, self,
+			NSLayoutAttributeHeight, stretchyCount, @"uiForm prefer expanding stretchy rows");
 		[self addConstraint:constraint];
 		[self->stretchyConstraints addObject:constraint];
 	}
@@ -273,6 +286,8 @@ struct uiForm {
 		[row setYPlacement:NSGridCellPlacementTop];
 	else
 		[row setRowAlignment:NSGridRowAlignmentFirstBaseline];
+	if (fc.stretchy)
+		[[row cellAtIndex:1] setYPlacement:NSGridCellPlacementFill];
 	[self updateRows];
 	[fc release];
 }

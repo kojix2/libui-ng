@@ -95,6 +95,8 @@ extern void uiprivUninitAlloc(void);
 
 // autolayout.m
 extern NSLayoutConstraint *uiprivMkConstraint(id view1, NSLayoutAttribute attr1, NSLayoutRelation relation, id view2, NSLayoutAttribute attr2, CGFloat multiplier, CGFloat c, NSString *desc);
+extern NSLayoutConstraint *uiprivMkExpansionConstraint(NSView *child, NSView *container,
+	NSLayoutAttribute size, NSUInteger count, NSString *description);
 extern void uiprivJiggleViewLayout(NSView *view);
 typedef struct uiprivSingleChildConstraints uiprivSingleChildConstraints;
 struct uiprivSingleChildConstraints {
@@ -132,6 +134,7 @@ typedef struct uiprivScrollViewCreateParams uiprivScrollViewCreateParams;
 struct uiprivScrollViewCreateParams {
 	// TODO MAYBE fix these identifiers
 	NSView *DocumentView;
+	NSSize PreferredViewportSize;
 	NSColor *BackgroundColor;
 	BOOL DrawsBackground;
 	BOOL Bordered;

@@ -246,6 +246,10 @@ if (@available(macOS 10.14, *)) {
 
 	memset(&p, 0, sizeof (uiprivScrollViewCreateParams));
 	p.DocumentView = e->tv;
+	// Keep a small editing viewport even when the document is empty.
+	p.PreferredViewportSize = NSMakeSize(96,
+		ceil(2 * [[e->tv layoutManager] defaultLineHeightForFont:font] +
+			2 * [e->tv textContainerInset].height));
 	// this is what Interface Builder sets it to
 	p.BackgroundColor = [NSColor colorWithCalibratedWhite:1.0 alpha:1.0];
 	p.DrawsBackground = YES;

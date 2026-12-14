@@ -21,6 +21,8 @@ struct uiTab {
 	uiDarwinControl c;
 	NSTabView *tabview;
 	NSMutableArray *pages;
+	CGFloat pageHeightInset;
+	NSLayoutConstraint *pageHeightConstraint;
 	NSLayoutPriority horzHuggingPri;
 	NSLayoutPriority vertHuggingPri;
 	void (*onSelected)(uiTab *, void *);
@@ -81,6 +83,27 @@ struct uiTab {
 
 @end
 
+static void tabConstrainPageHeight(uiTab *t, NSView *page)
+{
+	if ([t->pageHeightConstraint secondItem] == page)
+		return;
+	if (t->pageHeightConstraint != nil) {
+		[t->tabview removeConstraint:t->pageHeightConstraint];
+		[t->pageHeightConstraint release];
+		t->pageHeightConstraint = nil;
+	}
+	if (![page isDescendantOf:t->tabview])
+		return;
+	// AppKit can fit a short tab view by letting its page extend across
+	// the tab bar. Reserve the chrome as well as the page's fitting height.
+	t->pageHeightConstraint = [uiprivMkConstraint(t->tabview,
+		NSLayoutAttributeHeight, NSLayoutRelationGreaterThanOrEqual,
+		page, NSLayoutAttributeHeight, 1, t->pageHeightInset,
+		@"uiTab page height including tab bar") retain];
+	[t->pageHeightConstraint setPriority:NSLayoutPriorityDefaultHigh];
+	[t->tabview addConstraint:t->pageHeightConstraint];
+}
+
 @interface uiprivTabDelegate: NSObject<NSTabViewDelegate> {
 	uiTab *tab;
 }
@@ -102,6 +125,7 @@ struct uiTab {
 - (void)tabView:(NSTabView *)tabView didSelectTabViewItem:(NSTabViewItem *)tabViewItem
 {
 	uiTab *t = self->tab;
+	tabConstrainPageHeight(t, [tabViewItem view]);
 	uiprivJiggleViewLayout(tabView);
 	if (!t->suppressOnSelected) {
 		if (!uiprivUserCallbackEnter(uiControl(t)))
@@ -124,7 +148,10 @@ static void uiTabDestroy(uiControl *c)
 	tabPage *page;
 	uiprivTabDelegate *delegate;
 
-	uiTabOnSelected(t, defaultOnSelected, NULL);
+	delegate = [t->tabview delegate];
+	[t->tabview setDelegate:nil];
+	[delegate release];
+	tabConstrainPageHeight(t, nil);
 	// first remove all tab pages so we can destroy all the children
 	while ([t->tabview numberOfTabViewItems] != 0)
 		[t->tabview removeTabViewItem:[t->tabview tabViewItemAtIndex:0]];
@@ -136,9 +163,6 @@ static void uiTabDestroy(uiControl *c)
 		uiControlDestroy(page.c);
 	}
 	// and finally destroy ourselves
-	delegate = [t->tabview delegate];
-	[t->tabview setDelegate:nil];
-	[delegate release];
 	[t->pages release];
 	[t->tabview release];
 	uiFreeControl(uiControl(t));
@@ -174,6 +198,7 @@ static void tabRelayout(uiTab *t)
 
 	for (page in t->pages)
 		[page establishChildConstraints];
+	tabConstrainPageHeight(t, [[t->tabview selectedTabViewItem] view]);
 	// and this gets rid of some weird issues with regards to box alignment
 	uiprivJiggleViewLayout(t->tabview);
 }
@@ -286,6 +311,8 @@ void uiTabDelete(uiTab *t, int n)
 	uiDarwinControlSetSuperview(uiDarwinControl(child), nil);
 
 	i = [t->tabview tabViewItemAtIndex:n];
+	if (i == [t->tabview selectedTabViewItem])
+		tabConstrainPageHeight(t, nil);
 	[t->tabview removeTabViewItem:i];
 
 	tabRelayout(t);
@@ -343,7 +370,11 @@ uiTab *uiNewTab(void)
 
 	uiDarwinNewControl(uiTab, t);
 
-	t->tabview = [[NSTabView alloc] initWithFrame:NSZeroRect];
+	// Use a roomy frame to measure the native tab bar and borders before
+	// the tab is attached. contentRect can have a negative height at zero.
+	t->tabview = [[NSTabView alloc] initWithFrame:NSMakeRect(0, 0, 200, 200)];
+	t->pageHeightInset = NSHeight([t->tabview bounds]) -
+		NSHeight([t->tabview contentRect]);
 	delegate = [[uiprivTabDelegate alloc] initWithTab:t];
 	[t->tabview setDelegate:delegate];
 

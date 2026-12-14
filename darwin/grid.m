@@ -194,6 +194,41 @@ static NSView *newCellView(gridChild *child)
 	return container;
 }
 
+static void addTrackExpansionConstraints(NSGridView *grid, NSView **views,
+	const BOOL *expanded, int count, NSLayoutAttribute size)
+{
+	NSView *first;
+	BOOL allExpandedTracksHaveViews;
+	int expandedCount;
+	int i;
+
+	first = nil;
+	allExpandedTracksHaveViews = YES;
+	expandedCount = 0;
+	for (i = 0; i < count; i++) {
+		NSLayoutConstraint *constraint;
+
+		if (!expanded[i])
+			continue;
+		expandedCount++;
+		if (views[i] == nil) {
+			allExpandedTracksHaveViews = NO;
+			continue;
+		}
+		if (first == nil) {
+			first = views[i];
+			continue;
+		}
+		constraint = uiprivMkConstraint(first, size, NSLayoutRelationEqual,
+			views[i], size, 1, 0, @"uiGrid expandable track equality constraint");
+		[constraint setPriority:NSLayoutPriorityDefaultHigh];
+		[grid addConstraint:constraint];
+	}
+	if (first != nil && expandedCount < count && allExpandedTracksHaveViews)
+		[grid addConstraint:uiprivMkExpansionConstraint(first, grid, size,
+			(NSUInteger) expandedCount, @"uiGrid prefer expanding marked tracks")];
+}
+
 @implementation gridView
 
 - (void)layout
@@ -505,48 +540,10 @@ static NSView *newCellView(gridChild *child)
 			[sizingView release];
 		}
 
-	{
-		NSView *firstColumnView;
-		NSView *firstRowView;
-
-		firstColumnView = nil;
-		for (x = 0; x < xcount; x++) {
-			NSLayoutConstraint *constraint;
-
-			if (!expandedColumns[x] || columnViews[x] == nil)
-				continue;
-			[columnViews[x] setContentHuggingPriority:NSLayoutPriorityDefaultLow
-				forOrientation:NSLayoutConstraintOrientationHorizontal];
-			if (firstColumnView == nil) {
-				firstColumnView = columnViews[x];
-				continue;
-			}
-			constraint = uiprivMkConstraint(firstColumnView, NSLayoutAttributeWidth,
-				NSLayoutRelationEqual, columnViews[x], NSLayoutAttributeWidth,
-				1, 0, @"uiGrid expandable column equality constraint");
-			[constraint setPriority:NSLayoutPriorityDefaultHigh];
-			[self->nativeGrid addConstraint:constraint];
-		}
-
-		firstRowView = nil;
-		for (y = 0; y < ycount; y++) {
-			NSLayoutConstraint *constraint;
-
-			if (!expandedRows[y] || rowViews[y] == nil)
-				continue;
-			[rowViews[y] setContentHuggingPriority:NSLayoutPriorityDefaultLow
-				forOrientation:NSLayoutConstraintOrientationVertical];
-			if (firstRowView == nil) {
-				firstRowView = rowViews[y];
-				continue;
-			}
-			constraint = uiprivMkConstraint(firstRowView, NSLayoutAttributeHeight,
-				NSLayoutRelationEqual, rowViews[y], NSLayoutAttributeHeight,
-				1, 0, @"uiGrid expandable row equality constraint");
-			[constraint setPriority:NSLayoutPriorityDefaultHigh];
-			[self->nativeGrid addConstraint:constraint];
-		}
-	}
+	addTrackExpansionConstraints(self->nativeGrid, columnViews,
+		expandedColumns, xcount, NSLayoutAttributeWidth);
+	addTrackExpansionConstraints(self->nativeGrid, rowViews,
+		expandedRows, ycount, NSLayoutAttributeHeight);
 
 	uiprivFree(rowViews);
 	uiprivFree(columnViews);

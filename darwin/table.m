@@ -440,6 +440,9 @@ uiTable *uiNewTable(uiTableParams *p)
 
 	memset(&sp, 0, sizeof (uiprivScrollViewCreateParams));
 	sp.DocumentView = t->tv;
+	// Reserve room for the header and two rows, independent of model size.
+	sp.PreferredViewportSize = NSMakeSize(96,
+		3 * [t->tv rowHeight] + 2 * [t->tv intercellSpacing].height);
 	// Match NSTableView's default background, including system appearance changes.
 	sp.BackgroundColor = [NSColor controlBackgroundColor];
 	sp.DrawsBackground = YES;

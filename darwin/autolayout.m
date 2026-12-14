@@ -16,6 +16,20 @@ NSLayoutConstraint *uiprivMkConstraint(id view1, NSLayoutAttribute attr1, NSLayo
 	return constraint;
 }
 
+NSLayoutConstraint *uiprivMkExpansionConstraint(NSView *child, NSView *container,
+	NSLayoutAttribute size, NSUInteger count, NSString *description)
+{
+	NSLayoutConstraint *constraint;
+
+	// Content hugging alone cannot reserve spare space for expansion when a
+	// composite view has no intrinsic size. Prefer the largest equal share
+	// while respecting compression resistance and inter-item spacing.
+	constraint = uiprivMkConstraint(child, size, NSLayoutRelationEqual,
+		container, size, 1.0 / (CGFloat) count, 0, description);
+	[constraint setPriority:NSLayoutPriorityDefaultLow + 1];
+	return constraint;
+}
+
 CGFloat uiDarwinMarginAmount(void *reserved)
 {
 	return 20.0;

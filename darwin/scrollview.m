@@ -1,6 +1,24 @@
 // 27 may 2016
 #import "uipriv_darwin.h"
 
+@interface uiprivScrollView : NSScrollView
+@property NSSize preferredViewportSize;
+@end
+
+@implementation uiprivScrollView
+
+- (NSSize)intrinsicContentSize
+{
+	return [NSScrollView frameSizeForContentSize:self.preferredViewportSize
+		horizontalScrollerClass:[self hasHorizontalScroller] ? [NSScroller class] : Nil
+		verticalScrollerClass:[self hasVerticalScroller] ? [NSScroller class] : Nil
+		borderType:[self borderType]
+		controlSize:NSControlSizeRegular
+		scrollerStyle:[self scrollerStyle]];
+}
+
+@end
+
 // see http://stackoverflow.com/questions/37979445/how-do-i-properly-set-up-a-scrolling-nstableview-using-auto-layout-what-ive-tr for why we don't use auto layout
 
 NSScrollView *uiprivMkScrollView(uiprivScrollViewCreateParams *p)
@@ -8,7 +26,15 @@ NSScrollView *uiprivMkScrollView(uiprivScrollViewCreateParams *p)
 	NSScrollView *sv;
 	NSBorderType border;
 
-	sv = [[NSScrollView alloc] initWithFrame:NSZeroRect];
+	if (NSEqualSizes(p->PreferredViewportSize, NSZeroSize))
+		sv = [[NSScrollView alloc] initWithFrame:NSZeroRect];
+	else {
+		uiprivScrollView *sizedView;
+
+		sizedView = [[uiprivScrollView alloc] initWithFrame:NSZeroRect];
+		sizedView.preferredViewportSize = p->PreferredViewportSize;
+		sv = sizedView;
+	}
 	if (p->BackgroundColor != nil)
 		[sv setBackgroundColor:p->BackgroundColor];
 	[sv setDrawsBackground:p->DrawsBackground];

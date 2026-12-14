@@ -126,15 +126,24 @@ struct uiBox {
 	NSView *firstStretchy;
 	NSLayoutConstraint *constraint;
 	BOOL hasPrimaryExpansion;
+	NSUInteger stretchyCount;
+	BOOL hasNonStretchy;
 
 	if ([self->stretchyConstraints count] != 0) {
 		[self removeConstraints:self->stretchyConstraints];
 		[self->stretchyConstraints removeAllObjects];
 	}
 	firstStretchy = nil;
+	stretchyCount = 0;
+	hasNonStretchy = NO;
 	for (bc in self->children) {
-		if (!uiControlVisible(bc.c) || !bc.stretchy)
+		if (!uiControlVisible(bc.c))
 			continue;
+		if (!bc.stretchy) {
+			hasNonStretchy = YES;
+			continue;
+		}
+		stretchyCount++;
 		if (firstStretchy == nil) {
 			firstStretchy = [bc view];
 			continue;
@@ -144,6 +153,13 @@ struct uiBox {
 			[bc view], self->primarySize,
 			1, 0,
 			@"uiBox stretchy size constraint");
+		[self addConstraint:constraint];
+		[self->stretchyConstraints addObject:constraint];
+	}
+	if (firstStretchy != nil && hasNonStretchy) {
+		constraint = uiprivMkExpansionConstraint(firstStretchy, self,
+			self->primarySize, stretchyCount,
+			@"uiBox prefer expanding stretchy children");
 		[self addConstraint:constraint];
 		[self->stretchyConstraints addObject:constraint];
 	}
