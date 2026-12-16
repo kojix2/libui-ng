@@ -318,6 +318,13 @@ void uiTabDelete(uiTab *t, int n)
 	tabRelayout(t);
 }
 
+uiControl *uiTabChildAt(uiTab *t, int index)
+{
+	if (uiprivControlDestroyPending(uiControl(t)) || index < 0 || index >= uiTabNumPages(t))
+		return NULL;
+	return ((tabPage *) [t->pages objectAtIndex:index]).c;
+}
+
 int uiTabNumPages(uiTab *t)
 {
 	return [t->pages count];

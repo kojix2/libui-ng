@@ -135,6 +135,13 @@ void uiGroupSetTitle(uiGroup *g, const char *title)
 	[g->box setTitle:uiprivToNSString(title)];
 }
 
+uiControl *uiGroupChild(uiGroup *g)
+{
+	if (uiprivControlDestroyPending(uiControl(g)))
+		return NULL;
+	return g->child;
+}
+
 void uiGroupSetChild(uiGroup *g, uiControl *child)
 {
 	if (g->child != NULL) {

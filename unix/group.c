@@ -36,10 +36,19 @@ void uiGroupSetTitle(uiGroup *g, const char *text)
 	gtk_frame_set_label(g->frame, text);
 }
 
+uiControl *uiGroupChild(uiGroup *g)
+{
+	if (uiprivControlDestroyPending(uiControl(g)))
+		return NULL;
+	return uiprivChildControl(g->child);
+}
+
 void uiGroupSetChild(uiGroup *g, uiControl *child)
 {
-	if (g->child != NULL)
+	if (g->child != NULL) {
 		uiprivChildRemove(g->child);
+		g->child = NULL;
+	}
 	g->child = uiprivNewChildWithBox(child, uiControl(g), g->container, g->margined);
 }
 

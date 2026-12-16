@@ -50,12 +50,25 @@ static void groupSetChild(void **state)
 {
 	uiGroup *group = uiGroupFromState(state);
 	uiControl *child;
+	uiControl *replacement;
 
+	assert_null(uiGroupChild(group));
 	child = uiControl(uiNewButton("child"));
 	uiGroupSetChild(group, child);
 	assert_ptr_equal(uiControlParent(child), uiControl(group));
 	uiGroupSetMargined(group, 1);
 	assert_int_equal(uiGroupMargined(group), 1);
+	assert_ptr_equal(uiGroupChild(group), child);
+
+	replacement = uiControl(uiNewLabel("replacement"));
+	uiGroupSetChild(group, replacement);
+	assert_null(uiControlParent(child));
+	assert_ptr_equal(uiGroupChild(group), replacement);
+	uiGroupSetChild(group, NULL);
+	assert_null(uiGroupChild(group));
+	assert_null(uiControlParent(replacement));
+	uiControlDestroy(replacement);
+	uiControlDestroy(child);
 }
 
 #define groupUnitTest(f) cmocka_unit_test_setup_teardown((f), \

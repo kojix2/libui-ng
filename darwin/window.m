@@ -391,6 +391,13 @@ void uiWindowSetBorderless(uiWindow *w, int borderless)
 	}
 }
 
+uiControl *uiWindowChild(uiWindow *w)
+{
+	if (uiprivControlDestroyPending(uiControl(w)))
+		return NULL;
+	return w->child;
+}
+
 void uiWindowSetChild(uiWindow *w, uiControl *child)
 {
 	NSView *childView;

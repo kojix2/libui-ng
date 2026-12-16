@@ -302,6 +302,13 @@ void uiWindowSetBorderless(uiWindow *w, int borderless)
 	gtk_window_set_decorated(w->window, borderless == 0);
 }
 
+uiControl *uiWindowChild(uiWindow *w)
+{
+	if (uiprivControlDestroyPending(uiControl(w)))
+		return NULL;
+	return w->child;
+}
+
 void uiWindowSetChild(uiWindow *w, uiControl *child)
 {
 	if (w->child != NULL) {

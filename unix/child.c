@@ -97,6 +97,11 @@ void uiprivChildDestroy(uiprivChild *c)
 	uiControlDestroy(child);
 }
 
+uiControl *uiprivChildControl(uiprivChild *c)
+{
+	return c == NULL ? NULL : c->c;
+}
+
 int uiprivChildFlag(uiprivChild *c)
 {
 	return c->flag;

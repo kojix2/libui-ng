@@ -18,6 +18,7 @@ static void tabNew(void **state)
 	*t = uiNewTab();
 	assert_non_null(*t);
 	assert_int_equal(uiTabNumPages(*t), 0);
+	assert_null(uiTabChildAt(*t, 0));
 }
 
 static void tabAppendInsertDelete(void **state)
@@ -35,14 +36,44 @@ static void tabAppendInsertDelete(void **state)
 	uiTabAppend(*t, "Last", last);
 	uiTabInsertAt(*t, "Middle", 1, middle);
 	assert_int_equal(uiTabNumPages(*t), 3);
+	assert_null(uiTabChildAt(*t, -1));
+	assert_ptr_equal(uiTabChildAt(*t, 0), first);
+	assert_ptr_equal(uiTabChildAt(*t, 1), middle);
+	assert_ptr_equal(uiTabChildAt(*t, 2), last);
+	assert_null(uiTabChildAt(*t, 3));
 	assert_ptr_equal(uiControlParent(first), uiControl(*t));
 	assert_ptr_equal(uiControlParent(middle), uiControl(*t));
 	assert_ptr_equal(uiControlParent(last), uiControl(*t));
 
 	uiTabDelete(*t, 1);
 	assert_int_equal(uiTabNumPages(*t), 2);
+	assert_ptr_equal(uiTabChildAt(*t, 1), last);
+	assert_null(uiTabChildAt(*t, 2));
 	assert_null(uiControlParent(middle));
 	uiControlDestroy(middle);
+}
+
+static void checkFirstPageOnSelection(uiTab *t, void *data)
+{
+	assert_ptr_equal(uiTabChildAt(t, 0), data);
+	assert_ptr_equal(uiControlParent(uiTabChildAt(t, 0)), uiControl(t));
+}
+
+static void tabChildDuringSelection(void **state)
+{
+	uiTab **t = uiTabPtrFromState(state);
+	uiControl *first = uiControl(uiNewLabel("first"));
+	uiControl *second = uiControl(uiNewLabel("second"));
+
+	*t = uiNewTab();
+	uiTabOnSelected(*t, checkFirstPageOnSelection, first);
+	uiTabAppend(*t, "First", first);
+	uiTabAppend(*t, "Second", second);
+	uiTabSetSelected(*t, 0);
+	uiTabOnSelected(*t, checkFirstPageOnSelection, second);
+	uiTabDelete(*t, 0);
+	assert_ptr_equal(uiTabChildAt(*t, 0), second);
+	uiControlDestroy(first);
 }
 
 static void tabMargined(void **state)
@@ -338,6 +369,7 @@ int tabRunUnitTests(void)
 	const struct CMUnitTest tests[] = {
 		tabUnitTest(tabNew),
 		tabUnitTest(tabAppendInsertDelete),
+		tabUnitTest(tabChildDuringSelection),
 		tabUnitTest(tabMargined),
 		tabUnitTest(tabSetSelectedNoCallback),
 #ifdef _WIN32

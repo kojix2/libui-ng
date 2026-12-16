@@ -22,6 +22,7 @@ static void formNew(void **state)
 
 	assert_non_null(form);
 	assert_int_equal(uiFormNumChildren(form), 0);
+	assert_null(uiFormChildAt(form, 0));
 	assert_int_equal(uiFormPadded(form), 0);
 }
 
@@ -46,11 +47,17 @@ static void formAppendAndDelete(void **state)
 	uiFormAppend(form, "First", first, 0);
 	uiFormAppend(form, "Second", second, 1);
 	assert_int_equal(uiFormNumChildren(form), 2);
+	assert_null(uiFormChildAt(form, -1));
+	assert_ptr_equal(uiFormChildAt(form, 0), first);
+	assert_ptr_equal(uiFormChildAt(form, 1), second);
+	assert_null(uiFormChildAt(form, 2));
 	assert_ptr_equal(uiControlParent(first), uiControl(form));
 	assert_ptr_equal(uiControlParent(second), uiControl(form));
 
 	uiFormDelete(form, 0);
 	assert_int_equal(uiFormNumChildren(form), 1);
+	assert_ptr_equal(uiFormChildAt(form, 0), second);
+	assert_null(uiFormChildAt(form, 1));
 	assert_null(uiControlParent(first));
 	uiControlDestroy(first);
 }
@@ -63,6 +70,7 @@ static void formChildVisibilityDoesNotCrash(void **state)
 	child = uiControl(uiNewButton("child"));
 	uiFormAppend(form, "Visible", child, 0);
 	uiControlHide(child);
+	assert_ptr_equal(uiFormChildAt(form, 0), child);
 	uiControlShow(child);
 }
 

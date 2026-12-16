@@ -370,6 +370,57 @@ static void parentDestroyNotifiesForChild(void **state)
 	assert_int_equal(childDestroyedHandlerCount, 1);
 }
 
+struct nestedContainers {
+	uiWindow *window;
+	uiBox *box;
+	uiGroup *group;
+	uiTab *tab;
+	uiForm *form;
+	int destroyed;
+};
+
+static void checkUnavailableChildren(struct nestedContainers *s)
+{
+	assert_null(uiWindowChild(s->window));
+	assert_null(uiBoxChildAt(s->box, 0));
+	assert_null(uiGroupChild(s->group));
+	assert_null(uiTabChildAt(s->tab, 0));
+	assert_null(uiFormChildAt(s->form, 0));
+}
+
+static void checkContainersDuringDestroy(uiControl *c, void *data)
+{
+	struct nestedContainers *s = data;
+
+	checkUnavailableChildren(s);
+	s->destroyed++;
+}
+
+static void childGettersDuringParentDestroy(void **state)
+{
+	struct nestedContainers s = {0};
+	uiControl *child = uiControl(uiNewLabel("child"));
+
+	s.window = uiNewWindow("Nested controls", 200, 100, 0);
+	s.box = uiNewVerticalBox();
+	s.group = uiNewGroup("Group");
+	s.tab = uiNewTab();
+	s.form = uiNewForm();
+	uiFormAppend(s.form, "Row", child, 0);
+	uiTabAppend(s.tab, "Page", uiControl(s.form));
+	uiGroupSetChild(s.group, uiControl(s.tab));
+	uiBoxAppend(s.box, uiControl(s.group), 1);
+	uiWindowSetChild(s.window, uiControl(s.box));
+	uiControlOnDestroyed(child, checkContainersDuringDestroy, &s);
+
+	uiprivUserCallbackEnter(NULL);
+	uiControlDestroy(uiControl(s.window));
+	checkUnavailableChildren(&s);
+	uiprivUserCallbackLeave();
+	uiprivControlDestroyFlushPending();
+	assert_int_equal(s.destroyed, 1);
+}
+
 static void destroyedHandlerCanBeReplacedAndRemoved(void **state)
 {
 	int destroyCount = 0;
@@ -550,6 +601,7 @@ int controlRunUnitTests(void)
 		cmocka_unit_test(destroyedHandlerRunsAtFree),
 		cmocka_unit_test(parentDestroyNotifiesForChild),
 		cmocka_unit_test(parentStaysPendingDuringChildDestroy),
+		cmocka_unit_test(childGettersDuringParentDestroy),
 		cmocka_unit_test(destroyedHandlerCanBeReplacedAndRemoved),
 		cmocka_unit_test(destroyedHandlerCannotQueueSelfAgain),
 		cmocka_unit_test(destroyedHandlerCannotReregister),

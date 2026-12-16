@@ -270,6 +270,13 @@ void uiFormDelete(uiForm *f, int index)
 	uiWindowsControlMinimumSizeChanged(uiWindowsControl(f));
 }
 
+uiControl *uiFormChildAt(uiForm *f, int index)
+{
+	if (uiprivControlDestroyPending(uiControl(f)) || index < 0 || index >= uiFormNumChildren(f))
+		return NULL;
+	return (*(f->controls))[index].c;
+}
+
 int uiFormNumChildren(uiForm *f)
 {
 	return (int) f->controls->size();

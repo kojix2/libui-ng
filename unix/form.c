@@ -178,6 +178,13 @@ void uiFormDelete(uiForm *f, int index)
 	formReattachChildren(f);
 }
 
+uiControl *uiFormChildAt(uiForm *f, int index)
+{
+	if (uiprivControlDestroyPending(uiControl(f)) || index < 0 || index >= uiFormNumChildren(f))
+		return NULL;
+	return (ctrl(f, index))->c;
+}
+
 int uiFormNumChildren(uiForm *f)
 {
 	return (int) f->children->len;

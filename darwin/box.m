@@ -31,6 +31,7 @@
 - (void)append:(uiControl *)c stretchy:(int)stretchy;
 - (void)delete:(int)n;
 - (int)numChildren;
+- (uiControl *)childAtIndex:(int)index;
 - (int)isPadded;
 - (void)setPadded:(int)p;
 - (BOOL)hugsTrailing;
@@ -245,6 +246,11 @@ struct uiBox {
 	return (int) [self->children count];
 }
 
+- (uiControl *)childAtIndex:(int)index
+{
+	return ((boxChild *) [self->children objectAtIndex:index]).c;
+}
+
 - (int)isPadded
 {
 	return self->padded;
@@ -340,6 +346,13 @@ void uiBoxAppend(uiBox *b, uiControl *c, int stretchy)
 void uiBoxDelete(uiBox *b, int n)
 {
 	[b->view delete:n];
+}
+
+uiControl *uiBoxChildAt(uiBox *b, int index)
+{
+	if (uiprivControlDestroyPending(uiControl(b)) || index < 0 || index >= uiBoxNumChildren(b))
+		return NULL;
+	return [b->view childAtIndex:index];
 }
 
 int uiBoxNumChildren(uiBox *b)

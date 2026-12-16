@@ -137,6 +137,13 @@ void uiBoxDelete(uiBox *b, int index)
 	g_array_remove_index(b->controls, index);
 }
 
+uiControl *uiBoxChildAt(uiBox *b, int index)
+{
+	if (uiprivControlDestroyPending(uiControl(b)) || index < 0 || index >= uiBoxNumChildren(b))
+		return NULL;
+	return (ctrl(b, index))->c;
+}
+
 int uiBoxNumChildren(uiBox *b)
 {
 	return (int) b->controls->len;

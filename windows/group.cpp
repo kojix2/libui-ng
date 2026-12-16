@@ -131,6 +131,13 @@ void uiGroupSetTitle(uiGroup *g, const char *text)
 	uiWindowsControlMinimumSizeChanged(uiWindowsControl(g));
 }
 
+uiControl *uiGroupChild(uiGroup *g)
+{
+	if (uiprivControlDestroyPending(uiControl(g)))
+		return NULL;
+	return g->child;
+}
+
 void uiGroupSetChild(uiGroup *g, uiControl *child)
 {
 	if (g->child != NULL) {

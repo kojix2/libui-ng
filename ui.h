@@ -142,10 +142,13 @@ struct uiControl {
  * notification callbacks are suppressed immediately. Outside a user callback,
  * destruction remains synchronous.
  *
- * @note Most of the time is needed to be used directly only on the top level windows.
+ * Destroying a container also destroys its attached children. Detach a child
+ * before reusing it or destroying it separately. Child getters return borrowed
+ * pointers and never extend a child's lifetime. They return `NULL` once the
+ * container or an ancestor is queued for destruction or is being destroyed.
+ * All pointers to a control expire when its destroyed callback returns.
  *
  * @param c uiControl instance.
- * @todo Document ownership.
  * @memberof uiControl
  */
 _UI_EXTERN void uiControlDestroy(uiControl *c);
@@ -530,10 +533,20 @@ _UI_EXTERN int uiWindowBorderless(uiWindow *w);
 _UI_EXTERN void uiWindowSetBorderless(uiWindow *w, int borderless);
 
 /**
- * Sets the window's child.
+ * Returns the window's current child, including a hidden child.
  *
  * @param w uiWindow instance.
- * @param child Control to be made child.
+ * @returns A borrowed control, or `NULL` if empty or if destruction is pending.
+ * @memberof uiWindow
+ */
+_UI_EXTERN uiControl *uiWindowChild(uiWindow *w);
+
+/**
+ * Sets the window's child. Replacing or clearing the child detaches the old
+ * child without destroying it.
+ *
+ * @param w uiWindow instance.
+ * @param child Control to attach, or `NULL` to clear the window.
  * @memberof uiWindow
  */
 _UI_EXTERN void uiWindowSetChild(uiWindow *w, uiControl *child);
@@ -687,6 +700,16 @@ _UI_EXTERN void uiBoxAppend(uiBox *b, uiControl *child, int stretchy);
  * @memberof uiBox
  */
 _UI_EXTERN int uiBoxNumChildren(uiBox *b);
+
+/**
+ * Returns a child in the order used by uiBoxDelete(), including hidden controls.
+ *
+ * @param b uiBox instance.
+ * @param index Zero-based child index.
+ * @returns A borrowed control, or `NULL` if out of range or if destruction is pending.
+ * @memberof uiBox
+ */
+_UI_EXTERN uiControl *uiBoxChildAt(uiBox *b, int index);
 
 /**
  * Removes the control at @p index from the box.
@@ -1053,6 +1076,18 @@ _UI_EXTERN void uiTabDelete(uiTab *t, int index);
 _UI_EXTERN int uiTabNumPages(uiTab *t);
 
 /**
+ * Returns the child of a page, including unselected pages. Selection callbacks
+ * triggered by insertion or deletion see the updated page order.
+ *
+ * @param t uiTab instance.
+ * @param index Zero-based page index.
+ * @returns A borrowed control, or `NULL` if out of range, if the page has no
+ *          child, or if destruction is pending.
+ * @memberof uiTab
+ */
+_UI_EXTERN uiControl *uiTabChildAt(uiTab *t, int index);
+
+/**
  * Returns whether or not the page/tab at @p index has a margin.
  *
  * @param t uiTab instance.
@@ -1122,7 +1157,17 @@ _UI_EXTERN char *uiGroupTitle(uiGroup *g);
 _UI_EXTERN void uiGroupSetTitle(uiGroup *g, const char *title);
 
 /**
- * Sets the group's child.
+ * Returns the group's current child, including a hidden child.
+ *
+ * @param g uiGroup instance.
+ * @returns A borrowed control, or `NULL` if empty or if destruction is pending.
+ * @memberof uiGroup
+ */
+_UI_EXTERN uiControl *uiGroupChild(uiGroup *g);
+
+/**
+ * Sets the group's child. Replacing or clearing the child detaches the old
+ * child without destroying it.
  *
  * @param g uiGroup instance.
  * @param c uiControl child instance, or `NULL`.
@@ -3108,6 +3153,16 @@ _UI_EXTERN void uiFormAppend(uiForm *f, const char *label, uiControl *c, int str
  * @memberof uiForm
  */
 _UI_EXTERN int uiFormNumChildren(uiForm *f);
+
+/**
+ * Returns the control in a form row, including hidden controls.
+ *
+ * @param f uiForm instance.
+ * @param index Zero-based row index in the order used by uiFormDelete().
+ * @returns A borrowed control, or `NULL` if out of range or if destruction is pending.
+ * @memberof uiForm
+ */
+_UI_EXTERN uiControl *uiFormChildAt(uiForm *f, int index);
 
 /**
  * Removes the control at @p index from the form.

@@ -30,6 +30,7 @@ static void boxNew(void **state)
 
 	assert_non_null(box);
 	assert_int_equal(uiBoxNumChildren(box), 0);
+	assert_null(uiBoxChildAt(box, 0));
 	assert_int_equal(uiBoxPadded(box), 0);
 }
 
@@ -54,11 +55,17 @@ static void boxAppendAndDelete(void **state)
 	uiBoxAppend(box, first, 0);
 	uiBoxAppend(box, second, 1);
 	assert_int_equal(uiBoxNumChildren(box), 2);
+	assert_null(uiBoxChildAt(box, -1));
+	assert_ptr_equal(uiBoxChildAt(box, 0), first);
+	assert_ptr_equal(uiBoxChildAt(box, 1), second);
+	assert_null(uiBoxChildAt(box, 2));
 	assert_ptr_equal(uiControlParent(first), uiControl(box));
 	assert_ptr_equal(uiControlParent(second), uiControl(box));
 
 	uiBoxDelete(box, 0);
 	assert_int_equal(uiBoxNumChildren(box), 1);
+	assert_ptr_equal(uiBoxChildAt(box, 0), second);
+	assert_null(uiBoxChildAt(box, 1));
 	assert_null(uiControlParent(first));
 	uiControlDestroy(first);
 }
@@ -72,6 +79,7 @@ static void boxChildMinimumSizeCanChangeAfterAppend(void **state)
 	uiBoxAppend(box, child, 0);
 	uiControlSetMinimumSize(child, 40, -1);
 	uiControlHide(child);
+	assert_ptr_equal(uiBoxChildAt(box, 0), child);
 	uiControlShow(child);
 	uiControlSetMinimumSize(child, 0, 0);
 	uiControlSetMinimumSize(child, -1, -1);

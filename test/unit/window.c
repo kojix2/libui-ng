@@ -23,6 +23,25 @@ static void windowNew(void **state)
 	uiUninit();
 }
 
+static void windowSetChild(void **state)
+{
+	uiWindow *w = uiWindowFromState(state);
+	uiControl *child = uiControl(uiNewLabel("child"));
+	uiControl *replacement = uiControl(uiNewButton("replacement"));
+
+	assert_null(uiWindowChild(w));
+	uiWindowSetChild(w, child);
+	assert_ptr_equal(uiWindowChild(w), child);
+	uiWindowSetChild(w, replacement);
+	assert_null(uiControlParent(child));
+	assert_ptr_equal(uiWindowChild(w), replacement);
+	uiWindowSetChild(w, NULL);
+	assert_null(uiWindowChild(w));
+	assert_null(uiControlParent(replacement));
+	uiControlDestroy(replacement);
+	uiControlDestroy(child);
+}
+
 static void windowDefaultMargined(void **state)
 {
 	uiWindow *w = uiWindowFromState(state);
@@ -334,6 +353,7 @@ int windowRunUnitTests(void)
 {
 	const struct CMUnitTest tests[] = {
 		cmocka_unit_test(windowNew),
+		windowUnitTest(windowSetChild),
 		windowUnitTest(windowDefaultMargined),
 		windowUnitTest(windowMargined),
 		windowUnitTest(windowDefaultTitle),

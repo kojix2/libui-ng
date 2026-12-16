@@ -22,7 +22,8 @@ Upstream projects:
 
 - `pre-build`: build branch for release binaries, with downstream fixes and
   compatible API additions (`uiVersion`, `uiControlOnDestroyed`, `uiTabSelected`,
-  `uiTabSetSelected`, `uiTabOnSelected`, `uiGridDelete`, and `uiImageGetSize`).
+  `uiTabSetSelected`, `uiTabOnSelected`, `uiGridDelete`, `uiImageGetSize`,
+  `uiWindowChild`, `uiGroupChild`, `uiBoxChildAt`, `uiFormChildAt`, and `uiTabChildAt`).
   `uiControlDestroy` is also safe to call from user callbacks. Tags use
   `commit-xxxxxxx`.
 - `dev`: development branch based on `pre-build`, with additional fixes and

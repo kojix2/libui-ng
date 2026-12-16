@@ -601,6 +601,13 @@ void uiWindowSetBorderless(uiWindow *w, int borderless)
 	updateFrame(w);
 }
 
+uiControl *uiWindowChild(uiWindow *w)
+{
+	if (uiprivControlDestroyPending(uiControl(w)))
+		return NULL;
+	return w->child;
+}
+
 void uiWindowSetChild(uiWindow *w, uiControl *child)
 {
 	if (w->child != NULL) {

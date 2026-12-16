@@ -100,6 +100,13 @@ void uiTabDelete(uiTab *t, int n)
 		sendSelected(t);
 }
 
+uiControl *uiTabChildAt(uiTab *t, int index)
+{
+	if (uiprivControlDestroyPending(uiControl(t)) || index < 0 || index >= uiTabNumPages(t))
+		return NULL;
+	return uiprivChildControl(g_array_index(t->pages, uiprivChild *, index));
+}
+
 int uiTabNumPages(uiTab *t)
 {
 	return t->pages->len;

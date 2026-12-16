@@ -42,6 +42,7 @@
 - (void)append:(NSString *)label c:(uiControl *)c stretchy:(int)stretchy;
 - (void)delete:(int)n;
 - (int)numChildren;
+- (uiControl *)childAtIndex:(int)index;
 - (int)isPadded;
 - (void)setPadded:(int)p;
 - (BOOL)hugsTrailing;
@@ -320,6 +321,11 @@ struct uiForm {
 	return (int) [self->children count];
 }
 
+- (uiControl *)childAtIndex:(int)index
+{
+	return ((formChild *) [self->children objectAtIndex:index]).c;
+}
+
 - (int)isPadded
 {
 	return self->padded;
@@ -418,6 +424,13 @@ void uiFormAppend(uiForm *f, const char *label, uiControl *c, int stretchy)
 void uiFormDelete(uiForm *f, int n)
 {
 	[f->view delete:n];
+}
+
+uiControl *uiFormChildAt(uiForm *f, int index)
+{
+	if (uiprivControlDestroyPending(uiControl(f)) || index < 0 || index >= uiFormNumChildren(f))
+		return NULL;
+	return [f->view childAtIndex:index];
 }
 
 int uiFormNumChildren(uiForm *f)

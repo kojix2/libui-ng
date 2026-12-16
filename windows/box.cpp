@@ -271,6 +271,13 @@ void uiBoxDelete(uiBox *b, int index)
 	uiWindowsControlMinimumSizeChanged(uiWindowsControl(b));
 }
 
+uiControl *uiBoxChildAt(uiBox *b, int index)
+{
+	if (uiprivControlDestroyPending(uiControl(b)) || index < 0 || index >= uiBoxNumChildren(b))
+		return NULL;
+	return (*(b->controls))[index].c;
+}
+
 int uiBoxNumChildren(uiBox *b)
 {
 	return (int) b->controls->size();
