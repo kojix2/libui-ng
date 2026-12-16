@@ -12,9 +12,9 @@ jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-    - uses: actions/checkout@v4
+    - uses: actions/checkout@v7
     - name: Check out Doxygen theme
-      uses: actions/checkout@v4
+      uses: actions/checkout@v7
       with:
         repository: jothepro/doxygen-awesome-css
         path: doc/doxygen-awesome-css
@@ -22,14 +22,14 @@ jobs:
         ref: e5d9fd7d4c77cd5343e4de53b93dac433698012d
     - name: Doxygen Action
       # Note: Dark Mode Toggle need doxygen 1.9.2+
-      uses: mattnotmitt/doxygen-action@v1.9.2
+      uses: mattnotmitt/doxygen-action@1.12.0
       with:
         doxyfile-path: "./Doxyfile"
         working-directory: "."
 
     - name: Deploy to github pages
       # doc: https://github.com/peaceiris/actions-gh-pages
-      uses: peaceiris/actions-gh-pages@v3
+      uses: peaceiris/actions-gh-pages@v4
       # Only run deploy on main
       if: ${{ github.ref == 'refs/heads/main' }}
       with:
@@ -39,7 +39,7 @@ jobs:
         force_orphan: true
 
     - name: Upload html
-      uses: actions/upload-artifact@v4
+      uses: actions/upload-artifact@v7
       with:
         name: html-doc
         path: doc/html/

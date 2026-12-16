@@ -28,7 +28,7 @@ jobs:
     runs-on: ${{ matrix.os }}
     name: Ubuntu-${{ matrix.arch }}-${{ matrix.libtype }}-${{ matrix.buildlabel }}
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@v7
       - name: Install dependencies
         run: |
           sudo apt-get update -y
@@ -87,7 +87,7 @@ jobs:
       UBSAN_OPTIONS: halt_on_error=1:print_stacktrace=1
       GDK_BACKEND: x11
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@v7
       - name: Install dependencies
         run: |
           sudo apt-get update -y
@@ -132,10 +132,10 @@ jobs:
     runs-on: ubuntu-24.04
     name: Ubuntu-${{ matrix.arch }}-${{ matrix.libtype }}-${{ matrix.buildlabel }}
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@v7
       - name: Set up QEMU
         if: matrix.arch == 'armv7'
-        uses: docker/setup-qemu-action@v3
+        uses: docker/setup-qemu-action@v4
       - name: Build and test in Docker
         run: |
           docker run --rm --platform ${{ matrix.arch == 'armv7' && 'linux/arm/v7' || 'linux/386' }} \
@@ -181,7 +181,7 @@ jobs:
     runs-on: windows-latest
     name: Windows-${{ matrix.arch }}-msvc-${{ matrix.linkage.libtype }}-${{ matrix.linkage.crt }}-${{ matrix.buildlabel }}
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@v7
       - uses: TheMrMilchmann/setup-msvc-dev@v4
         with:
           arch: ${{ matrix.arch }}
@@ -274,7 +274,7 @@ jobs:
           install: base-devel git
           pacboy: toolchain:p cmake:p ninja:p
           msystem: ${{ matrix.system }}
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@v7
       - name: Configure, build, and test
         run: |
           cmake -S . -B builddir -G Ninja -DCMAKE_BUILD_TYPE=${{ matrix.buildtype }} -DBUILD_SHARED_LIBS=OFF -DLIBUI_FETCH_TEST_DEPS=ON
@@ -295,14 +295,14 @@ jobs:
         libtype: [static, shared]
         buildtype: [Release, Debug]
         include:
-          - {os: macos-15-intel, arch: x64, deployment: "10.12"}
+          - {os: macos-15-intel, arch: x64, deployment: "10.13"}
           - {os: macos-latest, arch: arm64, deployment: "11.0"}
           - {buildtype: Release, buildlabel: release}
           - {buildtype: Debug, buildlabel: debug}
     runs-on: ${{ matrix.os }}
     name: macOS-${{ matrix.arch }}-${{ matrix.libtype }}-${{ matrix.buildlabel }}
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@v7
       # Intel runners already include CMake and Ninja. FetchContent supplies cmocka.
       - name: Install dependencies on arm64
         if: matrix.arch == 'arm64'
@@ -338,7 +338,7 @@ jobs:
   cmake-minimum:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@v7
       - run: sudo apt-get update -y && sudo apt-get install -y ninja-build libgtk-3-dev
       - uses: jwlawson/actions-setup-cmake@v2
         with:
@@ -354,7 +354,7 @@ jobs:
       matrix:
         distro: [debian, fedora, alpine]
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@v7
       - name: Build static release in ${{ matrix.distro }}
         run: |
           case '${{ matrix.distro }}' in
@@ -376,7 +376,7 @@ jobs:
   cmake-clang:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@v7
       - run: sudo apt-get update -y && sudo apt-get install -y clang cmake ninja-build libgtk-3-dev
       - run: |
           CC=clang cmake -S . -B build-clang -G Ninja -DCMAKE_BUILD_TYPE=Release -DBUILD_SHARED_LIBS=ON -DLIBUI_BUILD_TESTS=OFF -DLIBUI_BUILD_EXAMPLES=OFF
@@ -389,7 +389,7 @@ jobs:
     permissions:
       contents: write
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@v7
       - uses: actions/download-artifact@v8
         with:
           path: dist

@@ -45,7 +45,7 @@ Primary build and release automation is defined in `.github/workflows/cmake.yml`
 
 - Windows: Windows 7 SP1 or newer
 - Unix: GTK+ 3.18 or newer
-- macOS: 10.12 or newer
+- macOS: 10.13 or newer on Intel, 11.0 or newer on Apple Silicon
 
 ## Build Requirements
 
