@@ -104,6 +104,14 @@ static void tabConstrainPageHeight(uiTab *t, NSView *page)
 	[t->tabview addConstraint:t->pageHeightConstraint];
 }
 
+static void sendSelected(uiTab *t)
+{
+	if (t->suppressOnSelected || !uiprivUserCallbackEnter(uiControl(t)))
+		return;
+	(*(t->onSelected))(t, t->onSelectedData);
+	uiprivUserCallbackLeave();
+}
+
 @interface uiprivTabDelegate: NSObject<NSTabViewDelegate> {
 	uiTab *tab;
 }
@@ -127,12 +135,7 @@ static void tabConstrainPageHeight(uiTab *t, NSView *page)
 	uiTab *t = self->tab;
 	tabConstrainPageHeight(t, [tabViewItem view]);
 	uiprivJiggleViewLayout(tabView);
-	if (!t->suppressOnSelected) {
-		if (!uiprivUserCallbackEnter(uiControl(t)))
-			return;
-		(*(t->onSelected))(t, t->onSelectedData);
-		uiprivUserCallbackLeave();
-	}
+	sendSelected(t);
 }
 
 @end
@@ -203,6 +206,26 @@ static void tabRelayout(uiTab *t)
 	uiprivJiggleViewLayout(t->tabview);
 }
 
+static NSTabViewItem *tabBeginPageChange(uiTab *t)
+{
+	// AppKit can report a selection before it has updated its item indices.
+	t->suppressOnSelected++;
+	return [[t->tabview selectedTabViewItem] retain];
+}
+
+static void tabEndPageChange(uiTab *t, NSTabViewItem *previous)
+{
+	BOOL changed;
+
+	tabRelayout(t);
+	// A shift in index alone does not change the selected item.
+	changed = [t->tabview selectedTabViewItem] != previous;
+	[previous release];
+	t->suppressOnSelected--;
+	if (changed)
+		sendSelected(t);
+}
+
 BOOL uiTabHugsTrailingEdge(uiDarwinControl *c)
 {
 	uiTab *t = uiTab(c);
@@ -261,8 +284,10 @@ void uiTabInsertAt(uiTab *t, const char *name, int n, uiControl *child)
 	tabPage *page;
 	NSView *view;
 	NSTabViewItem *i;
+	NSTabViewItem *previous;
 	NSObject *pageID;
 
+	previous = tabBeginPageChange(t);
 	uiControlSetParent(child, uiControl(t));
 
 	view = [[[NSView alloc] initWithFrame:NSZeroRect] autorelease];
@@ -289,7 +314,7 @@ void uiTabInsertAt(uiTab *t, const char *name, int n, uiControl *child)
 	[i setView:view];
 	[t->tabview insertTabViewItem:i atIndex:n];
 
-	tabRelayout(t);
+	tabEndPageChange(t, previous);
 }
 
 void uiTabDelete(uiTab *t, int n)
@@ -297,8 +322,14 @@ void uiTabDelete(uiTab *t, int n)
 	tabPage *page;
 	uiControl *child;
 	NSTabViewItem *i;
+	NSTabViewItem *previous;
+	NSInteger remaining;
+	BOOL removedSelected;
 
 	page = (tabPage *) [t->pages objectAtIndex:n];
+	i = [t->tabview tabViewItemAtIndex:n];
+	previous = tabBeginPageChange(t);
+	removedSelected = i == previous;
 
 	uiDarwinControlSetHuggingPriority(uiDarwinControl(page.c), page.oldHorzHuggingPri, NSLayoutConstraintOrientationHorizontal);
 	uiDarwinControlSetHuggingPriority(uiDarwinControl(page.c), page.oldVertHuggingPri, NSLayoutConstraintOrientationVertical);
@@ -310,12 +341,15 @@ void uiTabDelete(uiTab *t, int n)
 	uiControlSetParent(child, NULL);
 	uiDarwinControlSetSuperview(uiDarwinControl(child), nil);
 
-	i = [t->tabview tabViewItemAtIndex:n];
-	if (i == [t->tabview selectedTabViewItem])
+	if (removedSelected)
 		tabConstrainPageHeight(t, nil);
 	[t->tabview removeTabViewItem:i];
 
-	tabRelayout(t);
+	remaining = [t->tabview numberOfTabViewItems];
+	if (removedSelected && remaining != 0 && uiTabSelected(t) < 0)
+		[t->tabview selectTabViewItemAtIndex:MIN(n, remaining - 1)];
+
+	tabEndPageChange(t, previous);
 }
 
 uiControl *uiTabChildAt(uiTab *t, int index)
@@ -350,7 +384,12 @@ void uiTabSetMargined(uiTab *t, int n, int margined)
 int uiTabSelected(uiTab *t)
 {
 	NSTabViewItem *selectedTabViewItem = [t->tabview selectedTabViewItem];
-	return [t->tabview indexOfTabViewItem:selectedTabViewItem];
+	NSInteger index;
+
+	if (selectedTabViewItem == nil)
+		return -1;
+	index = [t->tabview indexOfTabViewItem:selectedTabViewItem];
+	return index == NSNotFound ? -1 : (int) index;
 }
 
 void uiTabSetSelected(uiTab *t, int index)

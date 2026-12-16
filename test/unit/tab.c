@@ -53,10 +53,25 @@ static void tabAppendInsertDelete(void **state)
 	uiControlDestroy(middle);
 }
 
-static void checkFirstPageOnSelection(uiTab *t, void *data)
+struct tabChildSelection {
+	uiControl *expected;
+	uiControl *detached;
+	int calls;
+};
+
+static void checkSelectedChild(uiTab *t, void *data)
 {
-	assert_ptr_equal(uiTabChildAt(t, 0), data);
-	assert_ptr_equal(uiControlParent(uiTabChildAt(t, 0)), uiControl(t));
+	struct tabChildSelection *selection = data;
+	int index = uiTabSelected(t);
+	uiControl *child;
+
+	selection->calls++;
+	assert_int_equal(index, 0);
+	child = uiTabChildAt(t, index);
+	assert_ptr_equal(child, selection->expected);
+	assert_ptr_equal(uiControlParent(child), uiControl(t));
+	if (selection->detached != NULL)
+		assert_null(uiControlParent(selection->detached));
 }
 
 static void tabChildDuringSelection(void **state)
@@ -64,14 +79,19 @@ static void tabChildDuringSelection(void **state)
 	uiTab **t = uiTabPtrFromState(state);
 	uiControl *first = uiControl(uiNewLabel("first"));
 	uiControl *second = uiControl(uiNewLabel("second"));
+	struct tabChildSelection selection = {first, NULL, 0};
 
 	*t = uiNewTab();
-	uiTabOnSelected(*t, checkFirstPageOnSelection, first);
+	uiTabOnSelected(*t, checkSelectedChild, &selection);
 	uiTabAppend(*t, "First", first);
+	assert_int_equal(selection.calls, 1);
 	uiTabAppend(*t, "Second", second);
 	uiTabSetSelected(*t, 0);
-	uiTabOnSelected(*t, checkFirstPageOnSelection, second);
+	assert_int_equal(selection.calls, 1);
+	selection.expected = second;
+	selection.detached = first;
 	uiTabDelete(*t, 0);
+	assert_int_equal(selection.calls, 2);
 	assert_ptr_equal(uiTabChildAt(*t, 0), second);
 	uiControlDestroy(first);
 }

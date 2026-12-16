@@ -999,7 +999,7 @@ typedef struct uiTab uiTab;
  * Returns the index of the tab selected.
  *
  * @param c uiTab instance.
- * @returns Index of the tab selected
+ * @returns The selected tab index, or -1 if no tab is selected.
  * @memberof uiTab
  */
 _UI_EXTERN int uiTabSelected(uiTab *t);
@@ -1024,7 +1024,9 @@ _UI_EXTERN void uiTabSetSelected(uiTab *t, int index);
  *          @p senderData User data registered with the sender instance.
  * @param data User data to be passed to the callback.
  *
- * @note The callback is not triggered when calling uiTabSetSelected(),
+ * @note The callback is not triggered when calling uiTabSetSelected().
+ * @note If inserting or deleting a page triggers the callback, uiTabSelected()
+ *       and uiTabChildAt() refer to the updated page order.
  * @note Only one callback can be registered at a time.
  * @memberof uiTab
  */
