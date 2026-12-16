@@ -303,7 +303,10 @@ jobs:
     name: macOS-${{ matrix.arch }}-${{ matrix.libtype }}-${{ matrix.buildlabel }}
     steps:
       - uses: actions/checkout@v6
-      - run: brew install cmake ninja cmocka
+      # Intel runners already include CMake and Ninja. FetchContent supplies cmocka.
+      - name: Install dependencies on arm64
+        if: matrix.arch == 'arm64'
+        run: brew install cmake ninja cmocka
       - name: Configure, build, and test
         run: |
           cmake -S . -B builddir -G Ninja -DCMAKE_BUILD_TYPE=${{ matrix.buildtype }} -DBUILD_SHARED_LIBS=${{ matrix.libtype == 'shared' && 'ON' || 'OFF' }} -DLIBUI_FETCH_TEST_DEPS=ON -DCMAKE_OSX_DEPLOYMENT_TARGET=${{ matrix.deployment }}
