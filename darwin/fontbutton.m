@@ -71,7 +71,7 @@ struct uiFontButton {
 
 - (IBAction)fontButtonClicked:(id)sender
 {
-	if ([self state] == NSOnState)
+	if ([self state] == NSControlStateValueOn)
 		[self activateFontButton];
 	else
 		[self deactivateFontButton:NO];
@@ -92,7 +92,7 @@ struct uiFontButton {
 		selector:@selector(deactivateOnClose:)
 		name:NSWindowWillCloseNotification
 		object:[NSFontPanel sharedFontPanel]];
-	[self setState:NSOnState];
+	[self setState:NSControlStateValueOn];
 }
 
 - (void)deactivateFontButton:(BOOL)activatingAnother
@@ -107,7 +107,7 @@ struct uiFontButton {
 	[[NSNotificationCenter defaultCenter] removeObserver:self
 		name:NSWindowWillCloseNotification
 		object:[NSFontPanel sharedFontPanel]];
-	[self setState:NSOffState];
+	[self setState:NSControlStateValueOff];
 }
 
 - (void)deactivateOnClose:(NSNotification *)note

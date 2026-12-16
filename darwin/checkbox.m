@@ -74,14 +74,14 @@ void uiCheckboxOnToggled(uiCheckbox *c, void (*f)(uiCheckbox *, void *), void *d
 
 int uiCheckboxChecked(uiCheckbox *c)
 {
-	return [c->button state] == NSOnState;
+	return [c->button state] == NSControlStateValueOn;
 }
 
 void uiCheckboxSetChecked(uiCheckbox *c, int checked)
 {
-	NSInteger state;
+	NSControlStateValue state;
 
-	state = (checked) ? NSOnState : NSOffState;
+	state = (checked) ? NSControlStateValueOn : NSControlStateValueOff;
 	[c->button setState:state];
 }
 

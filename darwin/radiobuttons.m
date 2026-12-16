@@ -144,7 +144,7 @@ int uiRadioButtonsSelected(uiRadioButtons *r)
 void uiRadioButtonsSetSelected(uiRadioButtons *r, int n)
 {
 	NSButton *b;
-	NSInteger state;
+	NSControlStateValue state;
 	NSInteger previous;
 	NSUInteger count;
 
@@ -161,12 +161,12 @@ void uiRadioButtonsSetSelected(uiRadioButtons *r, int n)
 
 	r->selected = n;
 
-	state = NSOnState;
+	state = NSControlStateValueOn;
 	if (n == -1) {
 		n = previous;
 		if (n == -1)		// from nothing to nothing; do nothing
 			return;
-		state = NSOffState;
+		state = NSControlStateValueOff;
 	}
 	b = (NSButton *) [r->buttons objectAtIndex:n];
 	[b setState:state];

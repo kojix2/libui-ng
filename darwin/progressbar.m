@@ -71,7 +71,7 @@ uiProgressBar *uiNewProgressBar(void)
 	p->pi = [[intrinsicWidthNSProgressIndicator alloc] initWithFrame:NSZeroRect];
 	[p->pi setControlSize:NSControlSizeRegular];
 	[p->pi setBezeled:YES];
-	[p->pi setStyle:NSProgressIndicatorBarStyle];
+	[p->pi setStyle:NSProgressIndicatorStyleBar];
 	[p->pi setIndeterminate:NO];
 
 	return p;

@@ -286,9 +286,9 @@ struct textColumnCreateParams {
 	if (self->cb != nil) {
 		value = uiprivTableModelCellValue(self->m, row, self->checkboxModelColumn);
 		if (uiTableValueInt(value) != 0)
-			[self->cb setState:NSOnState];
+			[self->cb setState:NSControlStateValueOn];
 		else
-			[self->cb setState:NSOffState];
+			[self->cb setState:NSControlStateValueOff];
 		uiFreeTableValue(value);
 
 		[self->cb setEnabled:uiprivTableModelCellEditable(self->m, row, self->checkboxEditableModelColumn)];
@@ -338,7 +338,7 @@ struct textColumnCreateParams {
 	uiTableValue *value;
 
 	row = [self->t->tv rowForView:self->cb];
-	value = uiNewTableValueInt([self->cb state] != NSOffState);
+	value = uiNewTableValueInt([self->cb state] != NSControlStateValueOff);
 	uiprivTableModelSetCellValue(self->m, row, self->checkboxModelColumn, value);
 	uiFreeTableValue(value);
 }
@@ -398,7 +398,7 @@ struct textColumnCreateParams {
 		self->p = [[NSProgressIndicator alloc] initWithFrame:NSZeroRect];
 		[self->p setControlSize:NSControlSizeRegular];
 		[self->p setBezeled:YES];
-		[self->p setStyle:NSProgressIndicatorBarStyle];
+		[self->p setStyle:NSProgressIndicatorStyleBar];
 		[self->p setTranslatesAutoresizingMaskIntoConstraints:NO];
 		[self addSubview:self->p];
 

@@ -20,17 +20,17 @@ static void setupSavePanel(NSSavePanel *s)
 static char *runSavePanel(NSWindow *parent, NSSavePanel *s)
 {
 	char *filename;
-	NSInteger result;
+	NSModalResponse result;
 
 	if (parent == nil) {
 		result = [s runModal];
 	} else {
-		[s beginSheetModalForWindow:parent completionHandler:^(NSInteger result) {
+		[s beginSheetModalForWindow:parent completionHandler:^(NSModalResponse result) {
 			[uiprivNSApp() stopModalWithCode:result];
 		}];
 		result = [uiprivNSApp() runModalForWindow:s];
 	}
-	if (result != NSFileHandlingPanelOKButton)
+	if (result != NSModalResponseOK)
 		return NULL;
 	filename = uiDarwinNSStringToText([[s URL] path]);
 	return filename;
