@@ -317,6 +317,41 @@ static void destroyedHandlerRunsAtFree(void **state)
 	assert_int_equal(destroyedHandlerCount, 1);
 }
 
+static void checkParentDuringChildDestroy(uiControl *child, void *data)
+{
+	uiControl *parent = data;
+
+	assert_true(uiprivControlDestroyPending(child));
+	assert_true(uiprivControlDestroyPending(parent));
+	assert_false(uiprivUserCallbackEnter(parent));
+	// Requesting the same parent again must not enqueue a stale pointer.
+	uiControlDestroy(parent);
+}
+
+static void parentStaysPendingDuringChildDestroy(void **state)
+{
+	int deferred;
+
+	for (deferred = 0; deferred <= 1; deferred++) {
+		int destroyCount = 0;
+		testControl *parent = newTestControl(&destroyCount);
+		testControl *child = newTestControl(&destroyCount);
+
+		parent->child = child;
+		child->parent = uiControl(parent);
+		uiControlOnDestroyed(uiControl(child), checkParentDuringChildDestroy, parent);
+		scheduleCount = 0;
+		if (deferred)
+			uiprivUserCallbackEnter(NULL);
+		uiControlDestroy(uiControl(parent));
+		if (deferred)
+			uiprivUserCallbackLeave();
+		uiprivControlDestroyFlushPending();
+		assert_int_equal(destroyCount, 2);
+		assert_int_equal(scheduleCount, deferred);
+	}
+}
+
 static void parentDestroyNotifiesForChild(void **state)
 {
 	int parentDestroyCount = 0;
@@ -514,6 +549,7 @@ int controlRunUnitTests(void)
 		cmocka_unit_test(mainLoopBoundaryOnlyFlushesOutsideCallback),
 		cmocka_unit_test(destroyedHandlerRunsAtFree),
 		cmocka_unit_test(parentDestroyNotifiesForChild),
+		cmocka_unit_test(parentStaysPendingDuringChildDestroy),
 		cmocka_unit_test(destroyedHandlerCanBeReplacedAndRemoved),
 		cmocka_unit_test(destroyedHandlerCannotQueueSelfAgain),
 		cmocka_unit_test(destroyedHandlerCannotReregister),

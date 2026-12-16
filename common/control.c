@@ -105,6 +105,17 @@ static int controlIsBeingFreed(uiControl *c)
 	return 0;
 }
 
+// Keep the parent pending while the backend destroys its children. Their
+// destroyed handlers can run before the parent reaches uiFreeControl().
+static void destroyControlNow(uiControl *c)
+{
+	freeingControl freeing = { c, freeingControls };
+
+	freeingControls = &freeing;
+	(*(c->Destroy))(c);
+	freeingControls = freeing.next;
+}
+
 static void flushPendingControlDestroys(void)
 {
 	pendingDestroy *pending;
@@ -121,7 +132,7 @@ static void flushPendingControlDestroys(void)
 			uiControl *c = pending->p;
 
 			uiprivFree(pending);
-			(*(c->Destroy))(c);
+			destroyControlNow(c);
 			continue;
 		}
 		void (*free)(void *) = pending->free;
@@ -293,7 +304,7 @@ void uiControlDestroy(uiControl *c)
 		(*(c->Hide))(c);
 		return;
 	}
-	(*(c->Destroy))(c);
+	destroyControlNow(c);
 }
 
 uintptr_t uiControlHandle(uiControl *c)
