@@ -811,6 +811,31 @@ static void imageViewDefaultMinimumCanBeOverriddenAndRestored(void **state)
 	uiControlDestroy(uiControl(imageView));
 }
 
+static void fontSizeUpdatesNativeTextControls(void **state)
+{
+	(void) state;
+	uiLabel *label = uiNewLabel("Label");
+	uiMultilineEntry *entry = uiNewMultilineEntry();
+	NSTextField *field = (NSTextField *) controlView(uiControl(label));
+	NSScrollView *scrollView = (NSScrollView *) controlView(uiControl(entry));
+	NSTextView *textView = (NSTextView *) [scrollView documentView];
+	CGFloat labelSize = [[field font] pointSize];
+	CGFloat entrySize = [[textView font] pointSize];
+
+	uiLabelSetFontSize(label, labelSize + 5);
+	uiMultilineEntrySetFontSize(entry, entrySize + 5);
+	assertNear([[field font] pointSize], labelSize + 5);
+	assertNear([[textView font] pointSize], entrySize + 5);
+
+	uiLabelResetFontSize(label);
+	uiMultilineEntryResetFontSize(entry);
+	assertNear([[field font] pointSize], labelSize);
+	assertNear([[textView font] pointSize], entrySize);
+
+	uiControlDestroy(uiControl(entry));
+	uiControlDestroy(uiControl(label));
+}
+
 static void toolbarReappliesModeAfterNativeChange(void **state)
 {
 	(void) state;
@@ -861,6 +886,7 @@ int main(void)
 		cmocka_unit_test(gridRebuildsWithCompositeChildren),
 		cmocka_unit_test(singleChildConstraintsFollowVisibility),
 		cmocka_unit_test(imageViewDefaultMinimumCanBeOverriddenAndRestored),
+		cmocka_unit_test(fontSizeUpdatesNativeTextControls),
 		cmocka_unit_test(toolbarReappliesModeAfterNativeChange),
 	};
 	NSAutoreleasePool *pool;

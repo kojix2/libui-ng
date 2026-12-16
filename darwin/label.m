@@ -31,7 +31,8 @@ static void setLabelFontSize(uiLabel *l, double size)
 	NSFont *font;
 
 	font = [l->textfield font];
-	[l->textfield setFont:[font fontWithSize:(CGFloat) size]];
+	font = [[NSFontManager sharedFontManager] convertFont:font toSize:(CGFloat) size];
+	[l->textfield setFont:font];
 	[l->textfield invalidateIntrinsicContentSize];
 	l->fontSize = size;
 }
