@@ -150,7 +150,7 @@ static void setMultilineEntryFontSize(uiMultilineEntry *e, double size)
 	if (font == nil)
 		font = [NSFont systemFontOfSize:
 			[NSFont systemFontSizeForControlSize:NSControlSizeRegular]];
-	font = [font fontWithSize:(CGFloat) size];
+	font = [[NSFontManager sharedFontManager] convertFont:font toSize:(CGFloat) size];
 	[e->tv setFont:font];
 
 	typingAttributes = [[e->tv typingAttributes] mutableCopy];
