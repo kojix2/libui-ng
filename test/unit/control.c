@@ -218,10 +218,11 @@ static void pendingAncestorMakesChildPending(void **state)
 
 	parent->child = child;
 	child->parent = uiControl(parent);
+	assert_false(uiControlDestroyPending(uiControl(child)));
 	uiprivUserCallbackEnter(NULL);
 	uiControlDestroy(uiControl(parent));
-	assert_true(uiprivControlDestroyPending(uiControl(parent)));
-	assert_true(uiprivControlDestroyPending(uiControl(child)));
+	assert_true(uiControlDestroyPending(uiControl(parent)));
+	assert_true(uiControlDestroyPending(uiControl(child)));
 	uiprivUserCallbackLeave();
 	uiprivControlDestroyFlushPending();
 	assert_int_equal(parentDestroyCount, 1);

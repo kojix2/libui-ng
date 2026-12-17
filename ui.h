@@ -154,6 +154,16 @@ struct uiControl {
 _UI_EXTERN void uiControlDestroy(uiControl *c);
 
 /**
+ * Returns nonzero if c or an ancestor is queued for destruction or is being
+ * destroyed. This includes children still attached during a deferred destroy.
+ * Call only on the UI thread with a live pointer. Use uiControlOnDestroyed()
+ * to invalidate stored pointers before their storage is freed.
+ *
+ * @memberof uiControl
+ */
+_UI_EXTERN int uiControlDestroyPending(uiControl *c);
+
+/**
  * Registers a function to be called when the control is destroyed.
  *
  * The function is called from uiFreeControl(), after platform resources have

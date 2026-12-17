@@ -230,6 +230,13 @@ void uiprivControlDestroyUninit(void)
 	// must not match one scheduled after a later uiInit().
 }
 
+int uiControlDestroyPending(uiControl *c)
+{
+	if (c == NULL)
+		uiprivUserBug("uiControlDestroyPending() cannot be called with NULL");
+	return uiprivControlDestroyPending(c);
+}
+
 int uiprivControlDestroyPending(uiControl *c)
 {
 	for (; c != NULL; c = uiControlParent(c))
