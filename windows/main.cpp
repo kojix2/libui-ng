@@ -1,6 +1,7 @@
 // 6 april 2015
 #include "uipriv_windows.hpp"
 #include <cstdlib>
+#include <mutex>
 
 static HHOOK filter;
 
@@ -129,10 +130,77 @@ void uiQuit(void)
 	PostQuitMessage(0);
 }
 
+struct queued {
+	void (*f)(void *);
+	void *data;
+	void (*release)(void *);
+};
+
+static std::mutex queueMutex;
+static bool acceptQueuedCallbacks;
+static std::map<WPARAM, queued> queuedCallbacks;
+// Never reset on reinit. A stale posted message must not claim a new callback.
+static WPARAM nextQueueID;
+
+void uiprivInitQueue(void)
+{
+	std::lock_guard<std::mutex> lock(queueMutex);
+	acceptQueuedCallbacks = true;
+}
+
+void uiprivUninitQueue(void)
+{
+	std::map<WPARAM, queued> canceled;
+	{
+		std::lock_guard<std::mutex> lock(queueMutex);
+		acceptQueuedCallbacks = false;
+		canceled.swap(queuedCallbacks);
+	}
+	for (const auto &entry : canceled) {
+		const queued &q = entry.second;
+		if (q.release != NULL)
+			q.release(q.data);
+	}
+}
+
+void uiprivRunQueued(WPARAM id)
+{
+	queued q;
+	{
+		std::lock_guard<std::mutex> lock(queueMutex);
+		auto it = queuedCallbacks.find(id);
+		if (it == queuedCallbacks.end())
+			return;
+		q = it->second;
+		queuedCallbacks.erase(it);
+	}
+	uiprivUserCallbackEnter(NULL);
+	q.f(q.data);
+	uiprivUserCallbackLeave();
+	if (q.release != NULL)
+		q.release(q.data);
+}
+
+int uiQueueMainWithRelease(void (*f)(void *), void *data, void (*release)(void *))
+{
+	std::lock_guard<std::mutex> lock(queueMutex);
+	if (!acceptQueuedCallbacks || f == NULL)
+		return 0;
+	do {
+		nextQueueID++;
+	} while (queuedCallbacks.count(nextQueueID) != 0);
+	queuedCallbacks.emplace(nextQueueID, queued{f, data, release});
+	if (!PostMessageW(utilWindow, msgQueued, nextQueueID, 0)) {
+		queuedCallbacks.erase(nextQueueID);
+		logLastError(L"error queueing function to run on main thread");
+		return 0;
+	}
+	return 1;
+}
+
 void uiQueueMain(void (*f)(void *data), void *data)
 {
-	if (PostMessageW(utilWindow, msgQueued, (WPARAM) f, (LPARAM) data) == 0) {
-		logLastError(L"error queueing function to run on main thread");
+	if (!uiQueueMainWithRelease(f, data, NULL)) {
 		// There is no error return in uiQueueMain(), and returning here would
 		// silently discard the caller's callback and data.
 		std::abort();
@@ -159,38 +227,51 @@ void uiprivTimerEndCallback(uiprivTimer *timer)
 
 void uiTimer(int milliseconds, int (*f)(void *data), void *data)
 {
-	uiprivTimer *timer;
-
 	if (milliseconds <= 0)
 		uiprivUserBug("uiTimer() milliseconds must be > 0");
 	if (f == NULL)
 		uiprivUserBug("uiTimer() callback must not be NULL");
+	if (!uiTimerWithRelease(milliseconds, f, data, NULL))
+		std::abort();
+}
+
+int uiTimerWithRelease(int milliseconds, int (*f)(void *), void *data, void (*release)(void *))
+{
+	uiprivTimer *timer;
+
+	if (milliseconds <= 0 || f == NULL || !acceptQueuedCallbacks)
+		return 0;
 
 	timer = uiprivNew(uiprivTimer);
 	timer->f = f;
 	timer->data = data;
+	timer->release = release;
 	// note that timer IDs are pointer sized precisely so we can use them as timer IDs; see https://blogs.msdn.microsoft.com/oldnewthing/20150924-00/?p=91521
 	if (SetTimer(utilWindow, (UINT_PTR) timer, milliseconds, NULL) == 0) {
 		logLastError(L"error calling SetTimer() in uiTimer()");
-		// uiTimer() has no way to report that the callback was not installed.
-		std::abort();
+		uiprivFree(timer);
+		return 0;
 	}
 	timers[timer] = false;
+	return 1;
 }
 
 void uiprivFreeTimer(uiprivTimer *t)
 {
-	if (timers.erase(t) != 0)
+	if (timers.erase(t) != 0) {
+		if (t->release != NULL)
+			t->release(t->data);
 		uiprivFree(t);
+	}
 }
 
 // since timers use uiprivAlloc(), we have to clean them up in uiUninit(), or else we'll get dangling allocation errors
 void uiprivUninitTimers(void)
 {
-	for (const auto &t : timers) {
-		if (KillTimer(utilWindow, (UINT_PTR) t.first) == 0)
+	while (!timers.empty()) {
+		uiprivTimer *t = timers.begin()->first;
+		if (KillTimer(utilWindow, (UINT_PTR) t) == 0)
 			logLastError(L"error calling KillTimer() to clean up uiTimer() procedure");
-		uiprivFree(t.first);
+		uiprivFreeTimer(t);
 	}
-	timers.clear();
 }

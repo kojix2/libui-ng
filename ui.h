@@ -79,6 +79,19 @@ _UI_EXTERN void uiQuit(void);
 
 _UI_EXTERN void uiQueueMain(void (*f)(void *data), void *data);
 
+/**
+ * Queues f on the UI thread. May be called from any thread. Returns nonzero
+ * on acceptance. A rejected request (including a closed queue) invokes neither
+ * f nor release. Keep data alive before submitting, since the UI thread can
+ * dispatch the request before the submitting thread returns.
+ *
+ * For each accepted request, a non-NULL release runs exactly once on the UI
+ * thread, after f returns or during uiUninit() if f never ran. Use release
+ * only to dispose of data, without calling back into libui.
+ */
+_UI_EXTERN int uiQueueMainWithRelease(void (*f)(void *data), void *data,
+	void (*release)(void *data));
+
 // uiTimer() must be called on the main UI thread after uiInit() and before uiUninit().
 // milliseconds must be greater than 0, and f must not be NULL.
 // Timer callbacks run on the main UI thread. Return 0 from f to stop the timer;
@@ -90,6 +103,16 @@ _UI_EXTERN void uiQueueMain(void (*f)(void *data), void *data);
 // uiQueueMain() may be called from other threads. To quit from another thread,
 // queue uiQuit() with uiQueueMain() instead of calling uiQuit() directly.
 _UI_EXTERN void uiTimer(int milliseconds, int (*f)(void *data), void *data);
+
+/**
+ * Same timing and UI thread requirements as uiTimer(). Returns nonzero on
+ * success. On failure neither f nor release is called. On success a non-NULL
+ * release runs exactly once on the UI thread after f returns zero or during
+ * uiUninit() if the timer is still active. Use release only to dispose of
+ * data, without calling back into libui.
+ */
+_UI_EXTERN int uiTimerWithRelease(int milliseconds, int (*f)(void *data),
+	void *data, void (*release)(void *data));
 
 _UI_EXTERN void uiOnShouldQuit(int (*f)(void *data), void *data);
 

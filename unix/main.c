@@ -8,6 +8,7 @@ static GHashTable *timers;
 struct queued {
 	void (*f)(void *);
 	void *data;
+	void (*release)(void *);
 	guint source;
 	gboolean canceled;
 	struct queued *next;
@@ -19,25 +20,7 @@ static GMutex queuedMutex;
 static struct queued *queuedCallbacks;
 static gboolean acceptQueuedCallbacks;
 
-static void cancelQueuedCallbacks(void)
-{
-	GArray *sources;
-	struct queued *q;
-	guint i;
-
-	sources = g_array_new(FALSE, FALSE, sizeof (guint));
-	g_mutex_lock(&queuedMutex);
-	acceptQueuedCallbacks = FALSE;
-	for (q = queuedCallbacks; q != NULL; q = q->next) {
-		q->canceled = TRUE;
-		g_array_append_val(sources, q->source);
-	}
-	g_mutex_unlock(&queuedMutex);
-
-	for (i = 0; i < sources->len; i++)
-		g_source_remove(g_array_index(sources, guint, i));
-	g_array_free(sources, TRUE);
-}
+static void cancelQueuedCallbacks(void);
 
 const char *uiInit(uiInitOptions *o)
 {
@@ -66,11 +49,19 @@ const char *uiInit(uiInitOptions *o)
 struct timer {
 	int (*f)(void *);
 	void *data;
+	void (*release)(void *);
 	int milliseconds;
 	guint source;
 	guint idleSource;
 	gint64 nextTick;
 };
+
+static void freeTimer(struct timer *t)
+{
+	if (t->release != NULL)
+		t->release(t->data);
+	uiprivFree(t);
+}
 
 static void uninitTimer(gpointer key, gpointer value, gpointer data)
 {
@@ -80,7 +71,7 @@ static void uninitTimer(gpointer key, gpointer value, gpointer data)
 		g_source_remove(t->source);
 	if (t->idleSource != 0)
 		g_source_remove(t->idleSource);
-	uiprivFree(t);
+	freeTimer(t);
 }
 
 void uiUninit(void)
@@ -90,6 +81,7 @@ void uiUninit(void)
 	uiprivControlDestroyUninit();
 	g_hash_table_foreach(timers, uninitTimer, NULL);
 	g_hash_table_destroy(timers);
+	timers = NULL;
 	uiprivUninitMenus();
 	uiprivUninitAlloc();
 }
@@ -182,6 +174,29 @@ static void removequeued(struct queued *q)
 	q->next = NULL;
 }
 
+static void cancelQueuedCallbacks(void)
+{
+	g_mutex_lock(&queuedMutex);
+	acceptQueuedCallbacks = FALSE;
+	while (queuedCallbacks != NULL) {
+		struct queued *q = queuedCallbacks;
+		void (*release)(void *) = q->release;
+		void *data = q->data;
+		guint source = q->source;
+
+		removequeued(q);
+		q->canceled = TRUE;
+		g_mutex_unlock(&queuedMutex);
+		// GLib may retain the source past shutdown. Release data here on
+		// the UI thread, independently of the source's final reference.
+		g_source_remove(source);
+		if (release != NULL)
+			release(data);
+		g_mutex_lock(&queuedMutex);
+	}
+	g_mutex_unlock(&queuedMutex);
+}
+
 static gboolean doqueued(gpointer data)
 {
 	struct queued *q = (struct queued *) data;
@@ -195,6 +210,8 @@ static gboolean doqueued(gpointer data)
 		uiprivUserCallbackEnter(NULL);
 		(*(q->f))(q->data);
 		uiprivUserCallbackLeave();
+		if (q->release != NULL)
+			q->release(q->data);
 	}
 	return FALSE;
 }
@@ -211,18 +228,26 @@ static void freequeued(gpointer data)
 
 void uiQueueMain(void (*f)(void *data), void *data)
 {
+	uiQueueMainWithRelease(f, data, NULL);
+}
+
+int uiQueueMainWithRelease(void (*f)(void *), void *data, void (*release)(void *))
+{
 	struct queued *q;
 
+	if (f == NULL)
+		return 0;
 	// we have to use g_new0()/g_free() because uiprivAlloc() is only safe to call on the main thread
 	// for some reason it didn't affect me, but it did affect krakjoe
 	q = g_new0(struct queued, 1);
 	q->f = f;
 	q->data = data;
+	q->release = release;
 	g_mutex_lock(&queuedMutex);
 	if (!acceptQueuedCallbacks) {
 		g_mutex_unlock(&queuedMutex);
 		g_free(q);
-		return;
+		return 0;
 	}
 	q->next = queuedCallbacks;
 	q->prevNext = &queuedCallbacks;
@@ -232,6 +257,7 @@ void uiQueueMain(void (*f)(void *data), void *data)
 	q->source = gdk_threads_add_idle_full(G_PRIORITY_DEFAULT_IDLE,
 		doqueued, q, freequeued);
 	g_mutex_unlock(&queuedMutex);
+	return 1;
 }
 
 static gboolean rearmTimer(gpointer data);
@@ -248,7 +274,7 @@ static gboolean doTimer(gpointer data)
 	uiprivUserCallbackLeave();
 	if (!repeat) {
 		g_hash_table_remove(timers, t);
-		uiprivFree(t);
+		freeTimer(t);
 		return FALSE;
 	}
 	// Let redraws and queued callbacks run even when the timer is overdue.
@@ -271,17 +297,26 @@ static gboolean rearmTimer(gpointer data)
 
 void uiTimer(int milliseconds, int (*f)(void *data), void *data)
 {
-	struct timer *t;
-
 	if (milliseconds <= 0)
 		uiprivUserBug("uiTimer() milliseconds must be > 0");
 	if (f == NULL)
 		uiprivUserBug("uiTimer() callback must not be NULL");
+	uiTimerWithRelease(milliseconds, f, data, NULL);
+}
+
+int uiTimerWithRelease(int milliseconds, int (*f)(void *), void *data, void (*release)(void *))
+{
+	struct timer *t;
+
+	if (milliseconds <= 0 || f == NULL || timers == NULL)
+		return 0;
 
 	t = uiprivNew(struct timer);
 	t->f = f;
 	t->data = data;
+	t->release = release;
 	t->milliseconds = milliseconds;
 	t->source = g_timeout_add_full(G_PRIORITY_DEFAULT, (guint) milliseconds, doTimer, t, NULL);
 	g_hash_table_add(timers, t);
+	return 1;
 }

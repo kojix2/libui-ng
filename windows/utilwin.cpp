@@ -37,7 +37,6 @@ extern "C" void uiprivWindowsDeliverDestroyRetryTimerForTests(void)
 
 static LRESULT CALLBACK utilWindowWndProc(HWND hwnd, UINT uMsg, WPARAM wParam, LPARAM lParam)
 {
-	void (*qf)(void *);
 	LRESULT lResult;
 	uiprivTimer *timer;
 	int repeat;
@@ -56,10 +55,7 @@ static LRESULT CALLBACK utilWindowWndProc(HWND hwnd, UINT uMsg, WPARAM wParam, L
 		issueWM_WININICHANGE(wParam, lParam);
 		return 0;
 	case msgQueued:
-		qf = (void (*)(void *)) wParam;
-		uiprivUserCallbackEnter(NULL);
-		(*qf)((void *) lParam);
-		uiprivUserCallbackLeave();
+		uiprivRunQueued(wParam);
 		return 0;
 	case msgControlDestroyFlush:
 		uiprivControlDestroyFlush((uintptr_t) wParam);

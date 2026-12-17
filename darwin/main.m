@@ -12,7 +12,7 @@ static NSMutableSet *timers;
 struct queued {
 	void (*f)(void *);
 	void *data;
-	BOOL canceled;
+	void (*release)(void *);
 	struct queued *next;
 	// Points to the link that currently holds this node, or NULL after removal.
 	struct queued **prevNext;
@@ -28,8 +28,17 @@ static void cancelQueuedCallbacks(void)
 
 	pthread_mutex_lock(&queuedMutex);
 	acceptQueuedCallbacks = NO;
-	for (q = queuedCallbacks; q != NULL; q = q->next)
-		q->canceled = YES;
+	while ((q = queuedCallbacks) != NULL) {
+		queuedCallbacks = q->next;
+		if (queuedCallbacks != NULL)
+			queuedCallbacks->prevNext = &queuedCallbacks;
+		// GCD owns the queued node until delivery, even after uiUninit().
+		q->prevNext = NULL;
+		pthread_mutex_unlock(&queuedMutex);
+		if (q->release != NULL)
+			q->release(q->data);
+		pthread_mutex_lock(&queuedMutex);
+	}
 	pthread_mutex_unlock(&queuedMutex);
 }
 
@@ -171,6 +180,16 @@ const char *uiInit(uiInitOptions *o)
 	return NULL;
 }
 
+@interface uiprivTimerDelegate : NSObject {
+	int (*f)(void *data);
+	void *data;
+	void (*releaseData)(void *);
+}
+- (id)initWithCallback:(int (*)(void *))callback data:(void *)callbackData releaseData:(void (*)(void *))release;
+- (void)doTimer:(NSTimer *)timer;
+- (void)releaseCallbackData;
+@end
+
 static void uiprivUninitTimers(void)
 {
 	NSArray *activeTimers;
@@ -180,8 +199,10 @@ static void uiprivUninitTimers(void)
 		return;
 	activeTimers = [[timers allObjects] retain];
 	[timers removeAllObjects];
-	for (timer in activeTimers)
+	for (timer in activeTimers) {
+		[[timer userInfo] releaseCallbackData];
 		[timer invalidate];
+	}
 	[activeTimers release];
 	[timers release];
 	timers = nil;
@@ -311,28 +332,38 @@ void uiprivScheduleControlDestroyFlush(uintptr_t id)
 static void doQueued(void *data)
 {
 	struct queued *q = data;
-	BOOL canceled;
 
 	pthread_mutex_lock(&queuedMutex);
+	if (q->prevNext == NULL) {
+		pthread_mutex_unlock(&queuedMutex);
+		free(q);
+		return;
+	}
 	*q->prevNext = q->next;
 	if (q->next != NULL)
 		q->next->prevNext = q->prevNext;
 	q->prevNext = NULL;
 	q->next = NULL;
-	canceled = q->canceled;
 	pthread_mutex_unlock(&queuedMutex);
-	if (!canceled) {
-		uiprivUserCallbackEnter(NULL);
-		(*(q->f))(q->data);
-		uiprivUserCallbackLeave();
-	}
+	uiprivUserCallbackEnter(NULL);
+	(*(q->f))(q->data);
+	uiprivUserCallbackLeave();
+	if (q->release != NULL)
+		q->release(q->data);
 	free(q);
 }
 
 void uiQueueMain(void (*f)(void *data), void *data)
 {
+	uiQueueMainWithRelease(f, data, NULL);
+}
+
+int uiQueueMainWithRelease(void (*f)(void *), void *data, void (*release)(void *))
+{
 	struct queued *q;
 
+	if (f == NULL)
+		return 0;
 	// dispatch_get_main_queue() is a serial queue so it will not execute multiple uiQueueMain() functions concurrently
 	// Use calloc()/free() because uiQueueMain() may be called off the main thread.
 	q = calloc(1, sizeof (struct queued));
@@ -342,11 +373,12 @@ void uiQueueMain(void (*f)(void *data), void *data)
 	}
 	q->f = f;
 	q->data = data;
+	q->release = release;
 	pthread_mutex_lock(&queuedMutex);
 	if (!acceptQueuedCallbacks) {
 		pthread_mutex_unlock(&queuedMutex);
 		free(q);
-		return;
+		return 0;
 	}
 	q->next = queuedCallbacks;
 	q->prevNext = &queuedCallbacks;
@@ -355,26 +387,26 @@ void uiQueueMain(void (*f)(void *data), void *data)
 	queuedCallbacks = q;
 	dispatch_async_f(dispatch_get_main_queue(), q, doQueued);
 	pthread_mutex_unlock(&queuedMutex);
+	return 1;
 }
-
-@interface uiprivTimerDelegate : NSObject {
-        int (*f)(void *data);
-        void *data;
-}
-- (id)initWithCallback:(int (*)(void *))callback data:(void *)callbackData;
-- (void)doTimer:(NSTimer *)timer;
-@end
 
 @implementation uiprivTimerDelegate
 
-- (id)initWithCallback:(int (*)(void *))callback data:(void *)callbackData
+- (id)initWithCallback:(int (*)(void *))callback data:(void *)callbackData releaseData:(void (*)(void *))release
 {
         self = [super init];
         if (self) {
                 self->f = callback;
                 self->data = callbackData;
+                self->releaseData = release;
         }
         return self;
+}
+
+- (void)releaseCallbackData
+{
+	if (releaseData != NULL)
+		releaseData(data);
 }
 
 - (void)doTimer:(NSTimer *)timer
@@ -386,6 +418,7 @@ void uiQueueMain(void (*f)(void *data), void *data)
 	uiprivUserCallbackLeave();
 	if (!repeat) {
 		[timers removeObject:timer];
+		[self releaseCallbackData];
 		[timer invalidate];
 	}
 }
@@ -394,9 +427,6 @@ void uiQueueMain(void (*f)(void *data), void *data)
 
 void uiTimer(int milliseconds, int (*f)(void *data), void *data)
 {
-        uiprivTimerDelegate *delegate;
-        NSTimer *timer;
-
         if (milliseconds <= 0)
                 uiprivUserBug("uiTimer() milliseconds must be > 0");
         if (f == NULL)
@@ -404,13 +434,26 @@ void uiTimer(int milliseconds, int (*f)(void *data), void *data)
         if (timers == nil)
                 uiprivUserBug("uiTimer() called before uiInit() or after uiUninit()");
 
-        delegate = [[uiprivTimerDelegate alloc] initWithCallback:f data:data];
+        uiTimerWithRelease(milliseconds, f, data, NULL);
+}
+
+int uiTimerWithRelease(int milliseconds, int (*f)(void *), void *data, void (*release)(void *))
+{
+        uiprivTimerDelegate *delegate;
+        NSTimer *timer;
+
+        if (milliseconds <= 0 || f == NULL || timers == nil)
+                return 0;
+        delegate = [[uiprivTimerDelegate alloc] initWithCallback:f data:data releaseData:release];
+        if (delegate == nil)
+                return 0;
         timer = [NSTimer scheduledTimerWithTimeInterval:(milliseconds / 1000.0)
                 target:delegate
                 selector:@selector(doTimer:)
-                userInfo:nil
+                userInfo:delegate
                 repeats:YES];
         if (timer != nil)
                 [timers addObject:timer];
         [delegate release];
+        return timer != nil;
 }

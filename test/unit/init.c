@@ -71,6 +71,86 @@ static void destroyAndQuit(void *data)
 	uiQuit();
 }
 
+struct releaseState {
+	int calls;
+	int releases;
+};
+
+static void countRelease(void *data)
+{
+	struct releaseState *s = data;
+
+	s->releases++;
+}
+
+static void runQueued(void *data)
+{
+	struct releaseState *s = data;
+
+	assert_int_equal(s->releases, 0);
+	s->calls++;
+	uiQuit();
+}
+
+static int tickTwice(void *data)
+{
+	struct releaseState *s = data;
+
+	assert_int_equal(s->releases, 0);
+	if (++s->calls == 1)
+		return 1;
+	uiQuit();
+	return 0;
+}
+
+static void releaseOnShutdown(void **state)
+{
+	uiInitOptions o = {0};
+	struct releaseState queued = {0}, timer = {0}, rejected = {0};
+
+	assert_null(uiInit(&o));
+	assert_true(uiQueueMainWithRelease(runQueued, &queued, countRelease));
+	assert_true(uiTimerWithRelease(60000, tickTwice, &timer, countRelease));
+	assert_false(uiTimerWithRelease(0, tickTwice, &rejected, countRelease));
+	uiUninit();
+	assert_false(uiQueueMainWithRelease(runQueued, &rejected, countRelease));
+	assert_int_equal(queued.releases, 1);
+	assert_int_equal(timer.releases, 1);
+
+	assert_null(uiInit(&o));
+	uiQueueMain(runQueued, &rejected);
+	uiMain();
+	uiUninit();
+	assert_int_equal(queued.calls, 0);
+	assert_int_equal(timer.calls, 0);
+	assert_int_equal(queued.releases, 1);
+	assert_int_equal(timer.releases, 1);
+	assert_int_equal(rejected.calls, 1);
+	assert_int_equal(rejected.releases, 0);
+}
+
+static void releaseAfterDispatch(void **state)
+{
+	uiInitOptions o = {0};
+	struct releaseState queued = {0}, timer = {0};
+
+	assert_null(uiInit(&o));
+	assert_true(uiQueueMainWithRelease(runQueued, &queued, countRelease));
+	uiMain();
+	assert_int_equal(queued.calls, 1);
+	assert_int_equal(queued.releases, 1);
+	uiUninit();
+
+	assert_null(uiInit(&o));
+	assert_true(uiTimerWithRelease(1, tickTwice, &timer, countRelease));
+	uiMain();
+	assert_int_equal(timer.calls, 2);
+	assert_int_equal(timer.releases, 1);
+	uiUninit();
+	assert_int_equal(queued.releases, 1);
+	assert_int_equal(timer.releases, 1);
+}
+
 static void mainFlushesDeferredDestroysBeforeReturning(void **state)
 {
 	uiInitOptions o = {0};
@@ -409,6 +489,8 @@ int initRunUnitTests(void)
 		cmocka_unit_test(versionIsAvailableWithoutInitialization),
 		cmocka_unit_test(initUninit),
 		cmocka_unit_test(initUninitTwice),
+		cmocka_unit_test(releaseOnShutdown),
+		cmocka_unit_test(releaseAfterDispatch),
 #if !defined(_WIN32)
 		cmocka_unit_test(queuedCallbacksDoNotSurviveUninit),
 		cmocka_unit_test(queuedCallbacksKeepOrderWhenReentered),

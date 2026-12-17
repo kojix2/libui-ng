@@ -162,6 +162,7 @@ const char *uiInit(uiInitOptions *o)
 		goto failScratch;
 	}
 
+	uiprivInitQueue();
 	return NULL;
 
 failScratch:
@@ -195,6 +196,7 @@ failUtilWindow:
 void uiUninit(void)
 {
 	uiprivUninitShouldQuit();
+	uiprivUninitQueue();
 	uiprivControlDestroyUninit();
 	uiprivUninitTimers();
 	uiprivUninitImage();

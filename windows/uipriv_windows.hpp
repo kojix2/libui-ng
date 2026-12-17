@@ -99,7 +99,11 @@ typedef struct uiprivTimer uiprivTimer;
 struct uiprivTimer {
 	int (*f)(void *);
 	void *data;
+	void (*release)(void *);
 };
+extern void uiprivInitQueue(void);
+extern void uiprivUninitQueue(void);
+extern void uiprivRunQueued(WPARAM id);
 extern int registerMessageFilter(void);
 extern void unregisterMessageFilter(void);
 extern void uiprivFreeTimer(uiprivTimer *t);
