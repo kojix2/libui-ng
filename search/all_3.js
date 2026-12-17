@@ -1,0 +1,27 @@
+var searchData=
+[
+  ['cap_0',['Cap',['../structui_draw_stroke_params.html#abc94e09df426624f6a6ffaf9579e0782',1,'uiDrawStrokeParams']]],
+  ['cellvalue_1',['CellValue',['../structui_table_model_handler.html#ad6ef378e74e160224c0f3c7a4619d922',1,'uiTableModelHandler']]],
+  ['changed_2',['Changed',['../md__c_h_a_n_g_e_l_o_g.html#autotoc_md14',1,'']]],
+  ['changelog_3',['Changelog',['../md__c_h_a_n_g_e_l_o_g.html',1,'']]],
+  ['changelog_2emd_4',['CHANGELOG.md',['../_c_h_a_n_g_e_l_o_g_8md.html',1,'']]],
+  ['clipheight_5',['ClipHeight',['../structui_area_draw_params.html#a3e31bc836527d9f5b361388597136946',1,'uiAreaDrawParams']]],
+  ['clipwidth_6',['ClipWidth',['../structui_area_draw_params.html#a350a945aa0920a8ba161a88f503617ae',1,'uiAreaDrawParams']]],
+  ['clipx_7',['ClipX',['../structui_area_draw_params.html#ada602e52b183b88b94b55712bc1cb525',1,'uiAreaDrawParams']]],
+  ['clipy_8',['ClipY',['../structui_area_draw_params.html#a7760d30f85e25daf79839562082378e1',1,'uiAreaDrawParams']]],
+  ['code_9',['Rules for contributing code',['../md__c_o_n_t_r_i_b_u_t_i_n_g.html#autotoc_md18',1,'']]],
+  ['code_20formatting_10',['Code formatting',['../md__c_o_n_t_r_i_b_u_t_i_n_g.html#autotoc_md20',1,'']]],
+  ['colormodelcolumn_11',['ColorModelColumn',['../structui_table_text_column_optional_params.html#a8658880a3b6821e13d45afac43d0618f',1,'uiTableTextColumnOptionalParams']]],
+  ['columntype_12',['ColumnType',['../structui_table_model_handler.html#a7e450076ebd7dbfa04301307ed03ee0d',1,'uiTableModelHandler']]],
+  ['commenting_13',['Other commenting',['../md__c_o_n_t_r_i_b_u_t_i_n_g.html#autotoc_md23',1,'']]],
+  ['commit_20messages_20and_20pull_20request_20description_14',['Commit messages and pull request description',['../md__c_o_n_t_r_i_b_u_t_i_n_g.html#autotoc_md19',1,'']]],
+  ['compatibility_15',['Compatibility',['../md__c_o_n_t_r_i_b_u_t_i_n_g.html#autotoc_md24',1,'']]],
+  ['container_20controls_16',['Container controls',['../group__container.html',1,'']]],
+  ['context_17',['Context',['../structui_area_draw_params.html#a7e774a9e73898bc67fa9c088ec526418',1,'uiAreaDrawParams']]],
+  ['contributing_18',['Contributing',['../index.html#autotoc_md10',1,'']]],
+  ['contributing_20code_19',['Rules for contributing code',['../md__c_o_n_t_r_i_b_u_t_i_n_g.html#autotoc_md18',1,'']]],
+  ['contributing_20to_20libui_20ng_20',['Contributing to libui-ng',['../md__c_o_n_t_r_i_b_u_t_i_n_g.html',1,'']]],
+  ['contributing_2emd_21',['CONTRIBUTING.md',['../_c_o_n_t_r_i_b_u_t_i_n_g_8md.html',1,'']]],
+  ['controls_22',['controls',['../group__container.html',1,'Container controls'],['../group__data_entry.html',1,'Data entry controls'],['../group__static.html',1,'Static controls']]],
+  ['count_23',['Count',['../structui_area_mouse_event.html#a0d56295b13f78db5027957b0972f1160',1,'uiAreaMouseEvent']]]
+];
