@@ -23,6 +23,19 @@ uiImage *uiNewImage(double width, double height)
 	return i;
 }
 
+uiImage *uiImageCopy(const uiImage *i)
+{
+	uiImage *copy;
+
+	if (i == NULL)
+		return NULL;
+
+	copy = uiprivNew(uiImage);
+	copy->size = i->size;
+	copy->i = [i->i copy];
+	return copy;
+}
+
 void uiImageGetSize(uiImage *i, double *width, double *height)
 {
 	*width = i->size.width;

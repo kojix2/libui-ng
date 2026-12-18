@@ -79,6 +79,29 @@ static void imageAppendPaddedStride(void **state)
 	uiImageAppend(s->image, pixels, 2, 2, 12);
 }
 
+static void imageCopyOwnsItsImage(void **state)
+{
+	unsigned char rep1x[4] = {255, 0, 0, 255};
+	unsigned char rep2x[16] = {0, 0, 255, 255};
+	uiImage *source, *copy;
+	double width, height;
+
+	assert_null(uiImageCopy(NULL));
+	source = uiNewImage(1.5, 2.25);
+	assert_non_null(source);
+	uiImageAppend(source, rep1x, 1, 1, 4);
+	uiImageAppend(source, rep2x, 2, 2, 8);
+	copy = uiImageCopy(source);
+	assert_non_null(copy);
+	assert_ptr_not_equal(copy, source);
+	uiFreeImage(source);
+
+	uiImageGetSize(copy, &width, &height);
+	assert_true(width == 1.5);
+	assert_true(height == 2.25);
+	uiFreeImage(copy);
+}
+
 int imageRunUnitTests(void)
 {
 	const struct CMUnitTest tests[] = {
@@ -89,6 +112,8 @@ int imageRunUnitTests(void)
 		cmocka_unit_test_setup_teardown(imageAppendRepresentations,
 			imageSetup, imageTeardown),
 		cmocka_unit_test_setup_teardown(imageAppendPaddedStride,
+			imageSetup, imageTeardown),
+		cmocka_unit_test_setup_teardown(imageCopyOwnsItsImage,
 			imageSetup, imageTeardown),
 	};
 

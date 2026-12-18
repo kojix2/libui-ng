@@ -3404,6 +3404,18 @@ typedef struct uiImage uiImage;
 _UI_EXTERN uiImage *uiNewImage(double width, double height);
 
 /**
+ * Returns a new image with the same logical size and pixel representations.
+ * Representations appended to either image later affect only that image.
+ * Both images can be freed independently.
+ * The caller owns the result and frees it with uiFreeImage().
+ *
+ * @param i Source image, or `NULL`.
+ * @returns The new image, or `NULL` if @p i is `NULL`.
+ * @memberof uiImage
+ */
+_UI_EXTERN uiImage *uiImageCopy(const uiImage *i);
+
+/**
  * Returns the image's logical dimensions in points.
  * These are the dimensions passed to uiNewImage() and do not change when
  * representations with different pixel sizes are appended.
