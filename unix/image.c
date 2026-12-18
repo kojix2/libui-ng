@@ -31,21 +31,6 @@ uiImage *uiNewImage(double width, double height)
 	return i;
 }
 
-uiImage *uiImageCopy(const uiImage *i)
-{
-	uiImage *copy;
-	guint n;
-
-	if (i == NULL)
-		return NULL;
-
-	copy = uiNewImage(i->width, i->height);
-	for (n = 0; n < i->images->len; n++)
-		g_ptr_array_add(copy->images,
-			cairo_surface_reference(g_ptr_array_index(i->images, n)));
-	return copy;
-}
-
 void uiImageGetSize(uiImage *i, double *width, double *height)
 {
 	*width = i->width;
@@ -67,7 +52,7 @@ void uiFreeImage(uiImage *i)
 	freeImage(i);
 }
 
-uiImage *uiprivImageCopy(const uiImage *i)
+uiImage *uiImageCopy(const uiImage *i)
 {
 	uiImage *copy;
 	guint n;

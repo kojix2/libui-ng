@@ -42,21 +42,6 @@ uiImage *uiNewImage(double width, double height)
 	return i;
 }
 
-uiImage *uiImageCopy(const uiImage *i)
-{
-	uiImage *copy;
-
-	if (i == NULL)
-		return NULL;
-
-	copy = uiNewImage(i->width, i->height);
-	for (IWICBitmap *b : *(i->bitmaps)) {
-		b->AddRef();
-		copy->bitmaps->push_back(b);
-	}
-	return copy;
-}
-
 void uiImageGetSize(uiImage *i, double *width, double *height)
 {
 	*width = i->width;
@@ -80,7 +65,7 @@ void uiFreeImage(uiImage *i)
 	freeImage(i);
 }
 
-uiImage *uiprivImageCopy(const uiImage *i)
+uiImage *uiImageCopy(const uiImage *i)
 {
 	uiImage *copy;
 

@@ -100,17 +100,9 @@ void uiImageViewSetContentMode(uiImageView *v, uiImageViewContentMode mode)
 
 void uiImageViewSetImage(uiImageView *v, const uiImage *image)
 {
-	if (v->image) {
+	if (v->image != NULL)
 		uiFreeImage(v->image);
-		v->image = NULL;
-	}
-
-	if (image == NULL) {
-		gtk_widget_queue_draw(v->area);
-		return;
-	}
-
-	v->image = uiprivImageCopy(image);
+	v->image = uiImageCopy(image);
 
 	gtk_widget_queue_draw(v->area);
 }
