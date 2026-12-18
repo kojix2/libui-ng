@@ -186,7 +186,6 @@ extern IWICImagingFactory *uiprivWICFactory;
 extern HRESULT uiprivInitImage(void);
 extern void uiprivUninitImage(void);
 extern void uiprivUninitImageView(void);
-extern uiImage *uiprivImageCopy(const uiImage *i);
 extern void uiprivImageSize(const uiImage *i, double *width, double *height);
 extern IWICBitmap *uiprivImageAppropriateForDC(const uiImage *i, HDC dc);
 extern IWICBitmap *uiprivImageAppropriateForSize(const uiImage *i,

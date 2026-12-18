@@ -85,11 +85,15 @@ static void drawImageFromArea(void **state)
 	uiInitOptions options = { 0 };
 	uiWindow *window;
 	uiArea *area;
+	uiImage *source;
 	int drawn;
 
 	(void) state;
 	assert_null(uiInit(&options));
-	drawImage = newDrawImage();
+	source = newDrawImage();
+	drawImage = uiImageCopy(source);
+	assert_non_null(drawImage);
+	uiFreeImage(source);
 	didDrawImage = 0;
 	drawImageTimedOut = 0;
 	area = uiNewArea(&drawImageHandler);

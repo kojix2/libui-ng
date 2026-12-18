@@ -3,8 +3,7 @@
 #include <math.h>
 #include <float.h>
 #include <string.h>
-#include <gtk/gtk.h>
-#include "../../common/uipriv.h"
+#include "../../unix/uipriv_unix.h"
 #include "../../unix/draw.h"
 
 static uint32_t pixel(cairo_surface_t *surface, int x, int y)
@@ -268,6 +267,49 @@ static void continuousUpdates(void **state)
 	cairo_surface_destroy(output);
 }
 
+#ifdef _UI_STATIC
+static void imageCopyKeepsRepresentations(void **state)
+{
+	const unsigned char red[] = {255, 0, 0, 255};
+	const unsigned char blue[] = {
+		0, 0, 255, 255, 0, 0, 255, 255,
+		0, 0, 255, 255, 0, 0, 255, 255,
+	};
+	const unsigned char green[] = {
+		0, 255, 0, 255, 0, 255, 0, 255, 0, 255, 0, 255,
+		0, 255, 0, 255, 0, 255, 0, 255, 0, 255, 0, 255,
+		0, 255, 0, 255, 0, 255, 0, 255, 0, 255, 0, 255,
+	};
+	cairo_surface_t *output = cairo_image_surface_create(CAIRO_FORMAT_ARGB32, 9, 3);
+	cairo_t *cr = cairo_create(output);
+	uiDrawContext context = {cr, NULL, NULL};
+	uiImage *source, *copy;
+	(void) state;
+
+	uiprivInitAlloc();
+	source = uiNewImage(1, 1);
+	uiImageAppend(source, red, 1, 1, 4);
+	uiImageAppend(source, blue, 2, 2, 8);
+	copy = uiImageCopy(source);
+	assert_non_null(copy);
+	uiImageAppend(source, green, 3, 3, 12);
+	uiDrawImage(&context, source, 0, 0, 3, 3);
+	uiFreeImage(source);
+
+	uiDrawImage(&context, copy, 3, 0, 1, 1);
+	uiDrawImage(&context, copy, 4, 0, 2, 2);
+	uiDrawImage(&context, copy, 6, 0, 3, 3);
+	assert_int_equal(pixel(output, 1, 1), 0xFF00FF00);
+	assert_int_equal(pixel(output, 3, 0), 0xFFFF0000);
+	assert_int_equal(pixel(output, 4, 0), 0xFF0000FF);
+	assert_int_equal(pixel(output, 7, 1), 0xFF0000FF);
+	uiFreeImage(copy);
+	cairo_destroy(cr);
+	cairo_surface_destroy(output);
+	uiprivUninitAlloc();
+}
+#endif
+
 int main(void)
 {
 	const struct CMUnitTest tests[] = {
@@ -276,6 +318,9 @@ int main(void)
 		cmocka_unit_test(rectangularDimensions),
 		cmocka_unit_test(drawingState),
 		cmocka_unit_test(continuousUpdates),
+#ifdef _UI_STATIC
+		cmocka_unit_test(imageCopyKeepsRepresentations),
+#endif
 	};
 	return cmocka_run_group_tests(tests, NULL, NULL);
 }

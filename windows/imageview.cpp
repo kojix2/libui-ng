@@ -358,19 +358,9 @@ void uiImageViewSetContentMode(uiImageView *iv, uiImageViewContentMode mode)
 void uiImageViewSetImage(uiImageView *iv, const uiImage *image)
 {
 	releaseImageViewBitmap(iv);
-	// Release old image if exists
-	if (iv->image != NULL) {
+	if (iv->image != NULL)
 		uiFreeImage(iv->image);
-		iv->image = NULL;
-	}
-
-	if (image == NULL) {
-		// No image, just invalidate to clear
-		InvalidateRect(iv->hwnd, NULL, FALSE);
-		return;
-	}
-
-	iv->image = uiprivImageCopy(image);
+	iv->image = uiImageCopy(image);
 
 	InvalidateRect(iv->hwnd, NULL, FALSE);
 }

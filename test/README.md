@@ -226,8 +226,10 @@ it does not establish correct shutdown or visual behavior.
 It includes `common/imagebuffer.c` under allocation substitutions for failure
 injection; that include deliberately avoids adding a production allocator hook.
 `unit/imagebuffer_cairo.c` checks the real linked Cairo backend, including
-submitted draws after update/free and native surface references. They have
-separate `main()` functions and retain the CTest names `imagebuffer-unit`
-(8 cases) and `imagebuffer-cairo` (5 cases). Neither needs a display. Target
+submitted draws after update/free and native surface references. The static
+build also checks drawing a copied image after changing and freeing its source.
+They have separate `main()` functions and retain the CTest names
+`imagebuffer-unit` (8 cases) and `imagebuffer-cairo` (5 shared, 6 static).
+Neither needs a display. Target
 resources, static-only definitions, native libraries and skip code 77 for
 `drop-gtk` remain at their CMake call sites.

@@ -155,6 +155,31 @@ static void submittedPDFDraws(void **state)
 }
 
 #ifdef _UI_STATIC
+static void imageCopyKeepsRepresentations(void **state)
+{
+	const unsigned char pixels[3 * 3 * 4] = {255, 0, 0, 255};
+	uiImage *source, *copy;
+	(void) state;
+
+	@autoreleasepool {
+		uiprivInitAlloc();
+		source = uiNewImage(1, 1);
+		uiImageAppend(source, pixels, 1, 1, 4);
+		uiImageAppend(source, pixels, 2, 2, 8);
+		copy = uiImageCopy(source);
+		assert_non_null(copy);
+		assert_ptr_not_equal(uiprivImageNSImage(copy), uiprivImageNSImage(source));
+
+		uiImageAppend(source, pixels, 3, 3, 12);
+		assert_int_equal([[uiprivImageNSImage(source) representations] count], 3);
+		uiFreeImage(source);
+
+		assert_int_equal([[uiprivImageNSImage(copy) representations] count], 2);
+		uiFreeImage(copy);
+		uiprivUninitAlloc();
+	}
+}
+
 static void retainedSnapshots(void **state)
 {
 	uiImageBuffer *b = uiNewImageBuffer(2, 1, uiImageBufferRGBA8Straight);
@@ -206,6 +231,7 @@ int main(void)
 		cmocka_unit_test(croppedUpdatesAndState),
 		cmocka_unit_test(submittedPDFDraws),
 #ifdef _UI_STATIC
+		cmocka_unit_test(imageCopyKeepsRepresentations),
 		cmocka_unit_test(retainedSnapshots),
 #endif
 	};

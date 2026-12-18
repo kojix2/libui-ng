@@ -102,13 +102,11 @@ void uiImageViewSetContentMode(uiImageView *v, uiImageViewContentMode mode)
 
 void uiImageViewSetImage(uiImageView *v, const uiImage *image)
 {
-    if (image == NULL) {
-        [v->iv setImage:nil];
-        return;
+    uiImage *copy = uiImageCopy(image);
+
+    [v->iv setImage:uiprivImageNSImage(copy)];
+    if (copy != NULL) {
+        updateDisplayMode(v);
+        uiFreeImage(copy);
     }
-    NSImage *nsimg = uiprivImageNSImage(image);
-    NSImage *owned = [nsimg copy];
-    [v->iv setImage:owned];
-    updateDisplayMode(v);
-    [owned release];
 }
