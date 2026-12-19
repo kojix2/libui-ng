@@ -1,5 +1,5 @@
 // 21 april 2016
-#include "uipriv_windows.hpp"
+#include "drawplatform.hpp"
 
 // see http://stackoverflow.com/a/29556509/3408572
 

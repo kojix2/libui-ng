@@ -1,5 +1,5 @@
 // 17 january 2017
-#include "uipriv_windows.hpp"
+#include "drawplatform.hpp"
 #include "draw.hpp"
 #include "attrstr.hpp"
 
@@ -536,6 +536,7 @@ void uiDrawTextLayoutExtents(uiDrawTextLayout *tl, double *width, double *height
 	*height = metrics.height;
 }
 
+#ifndef LIBUI_USE_WINUI3
 void uiLoadControlFont(uiFontDescriptor *f)
 {
 	fontCollection *collection;
@@ -590,3 +591,4 @@ void uiFreeFontDescriptor(uiFontDescriptor *desc)
 {
 	uiprivFree((char *) (desc->Family));
 }
+#endif

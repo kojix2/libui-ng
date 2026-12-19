@@ -36,6 +36,20 @@ extern void uiprivDoUserBug(const char *file, const char *line, const char *func
 
 // shouldquit.c
 extern int uiprivShouldQuit(void);
+extern void uiprivResetShouldQuit(void);
+
+#ifdef LIBUI_USE_WINUI3
+extern int uiprivControlDestroyPending(uiControl *);
+extern int uiprivUserCallbackEnter(uiControl *);
+extern void uiprivUserCallbackLeave(void);
+extern int uiprivUserCallbackDeferFree(void *, void (*)(void *));
+extern void uiprivScheduleControlDestroyFlush(uintptr_t);
+extern void uiprivControlDestroyFlush(uintptr_t);
+extern int uiprivControlDestroyFlushAtMainLoopBoundary(void);
+extern void uiprivControlDestroyMainLoopExit(void);
+extern void uiprivControlDestroyUninit(void);
+extern void uiprivControlFreeStorage(uiControl *);
+#endif
 
 // areaevents.c
 typedef struct uiprivClickCounter uiprivClickCounter;

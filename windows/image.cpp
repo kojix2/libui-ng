@@ -1,4 +1,5 @@
-#include "uipriv_windows.hpp"
+#include "drawplatform.hpp"
+#include "image.hpp"
 
 // TODO:
 // - is the alpha channel ignored when drawing images in tables?
@@ -40,6 +41,26 @@ void uiFreeImage(uiImage *i)
 		b->Release();
 	delete i->bitmaps;
 	uiprivFree(i);
+}
+
+void uiprivImageAppendWICBitmap(uiImage *image, IWICBitmap *bitmap)
+{
+	image->bitmaps->push_back(bitmap);
+	bitmap->AddRef();
+}
+
+uiImage *uiImageCopy(const uiImage *image)
+{
+	uiImage *copy = uiNewImage(image->width, image->height);
+	for (IWICBitmap *bitmap : *image->bitmaps)
+		uiprivImageAppendWICBitmap(copy, bitmap);
+	return copy;
+}
+
+void uiImageGetSize(const uiImage *image, double *width, double *height)
+{
+	*width = image->width;
+	*height = image->height;
 }
 
 // to make things easier, we store images in WIC in the same way we store them in GDI (as system-endian ARGB) and premultiplied (as that's what AlphaBlend() expects (TODO confirm this))
@@ -160,20 +181,26 @@ writeMatch:
 	m->distY = abs(m->targetY - y);
 }
 
-IWICBitmap *uiprivImageAppropriateForDC(uiImage *i, HDC dc)
+IWICBitmap *uiprivImageForPixelSize(const uiImage *i, int width, int height)
 {
 	struct matcher m;
 
 	m.best = NULL;
 	m.distX = INT_MAX;
 	m.distY = INT_MAX;
-	// TODO explain this
-	m.targetX = MulDiv(i->width, GetDeviceCaps(dc, LOGPIXELSX), 96);
-	m.targetY = MulDiv(i->height, GetDeviceCaps(dc, LOGPIXELSY), 96);
+	m.targetX = width;
+	m.targetY = height;
 	m.foundLarger = false;
 	for (IWICBitmap *b : *(i->bitmaps))
 		match(b, &m);
 	return m.best;
+}
+
+#ifndef LIBUI_USE_WINUI3
+IWICBitmap *uiprivImageAppropriateForDC(uiImage *i, HDC dc)
+{
+	return uiprivImageForPixelSize(i, MulDiv(i->width, GetDeviceCaps(dc, LOGPIXELSX), 96),
+		MulDiv(i->height, GetDeviceCaps(dc, LOGPIXELSY), 96));
 }
 
 // TODO this needs to center images if the given size is not the same aspect ratio
@@ -279,3 +306,4 @@ fail:
 	src->Release();
 	return hr;
 }
+#endif

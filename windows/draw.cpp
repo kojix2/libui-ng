@@ -1,5 +1,5 @@
 // 7 september 2015
-#include "uipriv_windows.hpp"
+#include "drawplatform.hpp"
 #include "draw.hpp"
 
 ID2D1Factory *d2dfactory = NULL;
@@ -22,6 +22,7 @@ void uninitDraw(void)
 	d2dfactory->Release();
 }
 
+#ifndef LIBUI_USE_WINUI3
 ID2D1HwndRenderTarget *makeHWNDRenderTarget(HWND hwnd)
 {
 	D2D1_RENDER_TARGET_PROPERTIES props;
@@ -90,6 +91,7 @@ ID2D1DCRenderTarget *makeHDCRenderTarget(HDC dc, RECT *r)
 		logHRESULT(L"error binding DC to DC render target", hr);
 	return rt;
 }
+#endif
 
 static void resetTarget(ID2D1RenderTarget *rt)
 {

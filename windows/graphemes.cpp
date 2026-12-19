@@ -1,5 +1,5 @@
 // 25 may 2016
-#include "uipriv_windows.hpp"
+#include "drawplatform.hpp"
 #include "attrstr.hpp"
 
 // We could use CharNextW() to generate grapheme cluster boundaries, but it doesn't handle surrogate pairs properly (see http://archives.miloush.net/michkap/archive/2008/12/16/9223301.html).

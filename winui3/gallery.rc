@@ -1,0 +1,5 @@
+#include "gallery_resources.h"
+
+LIBUI_WINUI3_GALLERY_CRYS RCDATA "crys.png"
+LIBUI_WINUI3_GALLERY_TOOLBAR_ICONS RCDATA "toolbar-icons.rgba"
+LIBUI_WINUI3_GALLERY_TOOLBAR_LICENSE RCDATA "toolbar-icons.LICENSE"

@@ -1,5 +1,5 @@
 // 14 april 2016
-#include "uipriv_windows.hpp"
+#include "drawplatform.hpp"
 #include "attrstr.hpp"
 
 IDWriteFactory *dwfactory = NULL;

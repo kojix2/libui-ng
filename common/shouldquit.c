@@ -20,3 +20,8 @@ int uiprivShouldQuit(void)
 {
 	return (*onShouldQuit)(onShouldQuitData);
 }
+
+void uiprivResetShouldQuit(void)
+{
+	uiOnShouldQuit(defaultOnShouldQuit, NULL);
+}

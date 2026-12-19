@@ -1,5 +1,9 @@
 // 22 may 2015
+#ifdef LIBUI_USE_WINUI3
+#include "../winui3/dialogs.hpp"
+#else
 #include "uipriv_windows.hpp"
+#endif
 
 // TODO document all this is what we want
 // TODO do the same for font and color buttons

@@ -2,6 +2,7 @@
 #define __LIBUI_ATTRSTR_HPP__
 
 #include "../common/attrstr.h"
+#include "fontmatch.hpp"
 
 // dwrite.cpp
 extern IDWriteFactory *dwfactory;
@@ -19,12 +20,6 @@ extern WCHAR *uiprivFontCollectionCorrectString(fontCollection *fc, IDWriteLocal
 
 // opentype.cpp
 extern IDWriteTypography *uiprivOpenTypeFeaturesToIDWriteTypography(const uiOpenTypeFeatures *otf);
-
-// fontmatch.cpp
-extern DWRITE_FONT_WEIGHT uiprivWeightToDWriteWeight(uiTextWeight w);
-extern DWRITE_FONT_STYLE uiprivItalicToDWriteStyle(uiTextItalic i);
-extern DWRITE_FONT_STRETCH uiprivStretchToDWriteStretch(uiTextStretch s);
-extern void uiprivFontDescriptorFromIDWriteFont(IDWriteFont *font, uiFontDescriptor *uidesc);
 
 // attrstr.cpp
 // TODO

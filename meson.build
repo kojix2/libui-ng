@@ -143,6 +143,17 @@ libui_libui_link_args = []
 #	libui_libui_link_args += ['-Wl,--no-allow-shlib-undefined']
 #endif
 
+if get_option('windows_backend') == 'winui3'
+	if libui_OS != 'windows'
+		error('The WinUI 3 backend can only be built for Windows.')
+	endif
+	if libui_mode != 'shared'
+		error('The WinUI 3 prototype builds a shared library.')
+	endif
+	subdir('winui3')
+	subdir_done()
+endif
+
 libui_sources = []
 libui_deps = []
 libui_rpath = ''

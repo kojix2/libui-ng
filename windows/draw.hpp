@@ -1,10 +1,15 @@
 #ifndef __LIBUI_DRAW_HPP__
 #define __LIBUI_DRAW_HPP__
 
+#include <vector>
 // TODO resolve overlap between this and the other hpp files (some functions leaked into uipriv_windows.hpp)
 
 // draw.cpp
 extern ID2D1Factory *d2dfactory;
+HRESULT initDraw(void);
+void uninitDraw(void);
+uiDrawContext *newContext(ID2D1RenderTarget *rt);
+void freeContext(uiDrawContext *context);
 struct uiDrawContext {
 	ID2D1RenderTarget *rt;
 	// TODO find out how this works

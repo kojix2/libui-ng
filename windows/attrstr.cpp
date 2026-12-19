@@ -1,5 +1,5 @@
 // 12 february 2017
-#include "uipriv_windows.hpp"
+#include "drawplatform.hpp"
 #include "attrstr.hpp"
 
 // TODO this whole file needs cleanup

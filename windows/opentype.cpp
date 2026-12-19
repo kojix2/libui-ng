@@ -1,5 +1,5 @@
 // 11 may 2017
-#include "uipriv_windows.hpp"
+#include "drawplatform.hpp"
 #include "attrstr.hpp"
 
 // TODO pull out my decision for empty uiOpenTypeFeatures, assuming that it isn't in another file or that I even made one

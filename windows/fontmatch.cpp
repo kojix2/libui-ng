@@ -1,6 +1,6 @@
 // 11 march 2018
-#include "uipriv_windows.hpp"
-#include "attrstr.hpp"
+#include "winapi.hpp"
+#include "fontmatch.hpp"
 
 // TODO should be const but then I can't operator[] on it; the real solution is to find a way to do designated array initializers in C++11 but I do not know enough C++ voodoo to make it work (it is possible but no one else has actually done it before)
 static std::map<uiTextItalic, DWRITE_FONT_STYLE> dwriteItalics = {

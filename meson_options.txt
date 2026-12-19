@@ -1,2 +1,6 @@
 option('tests', type : 'boolean', value : true, description : 'Build tests')
 option('examples', type : 'boolean', value : true, description : 'Build examples')
+option('windows_backend', type : 'combo', choices : ['win32', 'winui3'], value : 'win32',
+	description : 'Windows backend (WinUI 3 is an experimental API subset)')
+option('winui3_nuget_packages', type : 'string', value : '',
+	description : 'Path to the restored Windows App SDK NuGet packages')

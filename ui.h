@@ -133,6 +133,11 @@ struct uiControl {
  */
 _UI_EXTERN void uiControlDestroy(uiControl *c);
 
+/** Returns whether the control or an ancestor is scheduled for destruction. */
+_UI_EXTERN int uiControlDestroyPending(uiControl *c);
+/** Registers a destruction notification, or removes it if f is NULL. */
+_UI_EXTERN void uiControlOnDestroyed(uiControl *c, void (*f)(uiControl *, void *), void *data);
+
 /**
  * Returns the control's OS-level handle.
  *
@@ -483,6 +488,9 @@ _UI_EXTERN void uiWindowSetBorderless(uiWindow *w, int borderless);
  */
 _UI_EXTERN void uiWindowSetChild(uiWindow *w, uiControl *child);
 
+/** Returns the window's child, or NULL if it is empty. */
+_UI_EXTERN uiControl *uiWindowChild(uiWindow *w);
+
 /**
  * Returns whether or not the window has a margin.
  *
@@ -630,6 +638,8 @@ _UI_EXTERN void uiBoxAppend(uiBox *b, uiControl *child, int stretchy);
  * @memberof uiBox
  */
 _UI_EXTERN int uiBoxNumChildren(uiBox *b);
+/** Returns a borrowed child, or NULL for an invalid index or a pending destroy. */
+_UI_EXTERN uiControl *uiBoxChildAt(uiBox *b, int index);
 
 /**
  * Removes the control at @p index from the box.
@@ -889,6 +899,10 @@ _UI_EXTERN char *uiLabelText(uiLabel *l);
  * @memberof uiLabel
  */
 _UI_EXTERN void uiLabelSetText(uiLabel *l, const char *text);
+/** Gets the label's font size in typographical points. */
+_UI_EXTERN double uiLabelFontSize(uiLabel *l);
+/** Sets the label's font size in typographical points. */
+_UI_EXTERN void uiLabelSetFontSize(uiLabel *l, double size);
 
 /**
  * Creates a new label.
@@ -994,6 +1008,8 @@ _UI_EXTERN void uiTabDelete(uiTab *t, int index);
  * @memberof uiTab
  */
 _UI_EXTERN int uiTabNumPages(uiTab *t);
+/** Returns a borrowed page child, or NULL for an invalid index or a pending destroy. */
+_UI_EXTERN uiControl *uiTabChildAt(uiTab *t, int index);
 
 /**
  * Returns whether or not the page/tab at @p index has a margin.
@@ -1072,6 +1088,8 @@ _UI_EXTERN void uiGroupSetTitle(uiGroup *g, const char *title);
  * @memberof uiGroup
  */
 _UI_EXTERN void uiGroupSetChild(uiGroup *g, uiControl *c);
+/** Returns the group child, or NULL if empty or pending destruction. */
+_UI_EXTERN uiControl *uiGroupChild(uiGroup *g);
 
 /**
  * Returns whether or not the group has a margin.
@@ -1723,6 +1741,10 @@ _UI_EXTERN char *uiMultilineEntryText(uiMultilineEntry *e);
  * @memberof uiMultilineEntry
  */
 _UI_EXTERN void uiMultilineEntrySetText(uiMultilineEntry *e, const char *text);
+/** Gets the multiline entry's font size in typographical points. */
+_UI_EXTERN double uiMultilineEntryFontSize(uiMultilineEntry *e);
+/** Sets the multiline entry's font size in typographical points. */
+_UI_EXTERN void uiMultilineEntrySetFontSize(uiMultilineEntry *e, double size);
 
 /**
  * Appends text to the multi line entry's text.
@@ -2813,7 +2835,11 @@ _UI_ENUM(uiModifiers) {
 	uiModifierAlt   = 1 << 1, //!< Alternate/Option key.
 	uiModifierShift = 1 << 2, //!< Shift key.
 	uiModifierSuper = 1 << 3, //!< Super/Command/Windows key.
+	uiModifierPrimary = 1 << 4, //!< Platform primary menu shortcut modifier.
 };
+
+/** Sets a shortcut before the first window is created. Key 0 clears it. */
+_UI_EXTERN void uiMenuItemSetShortcut(uiMenuItem *item, unsigned int key, uiModifiers modifiers);
 
 // TODO document drag captures
 struct uiAreaMouseEvent {
@@ -2836,6 +2862,7 @@ struct uiAreaMouseEvent {
 };
 
 _UI_ENUM(uiExtKey) {
+	uiExtKeyNone = 0,
 	uiExtKeyEscape = 1,
 	uiExtKeyInsert,			// equivalent to "Help" on Apple keyboards
 	uiExtKeyDelete,
@@ -2992,6 +3019,8 @@ _UI_EXTERN void uiFormAppend(uiForm *f, const char *label, uiControl *c, int str
  * @memberof uiForm
  */
 _UI_EXTERN int uiFormNumChildren(uiForm *f);
+/** Returns a borrowed child, or NULL for an invalid index or a pending destroy. */
+_UI_EXTERN uiControl *uiFormChildAt(uiForm *f, int index);
 
 /**
  * Removes the control at @p index from the form.
@@ -3119,6 +3148,9 @@ _UI_EXTERN void uiGridAppend(uiGrid *g, uiControl *c, int left, int top, int xsp
  */
 _UI_EXTERN void uiGridInsertAt(uiGrid *g, uiControl *c, uiControl *existing, uiAt at, int xspan, int yspan, int hexpand, uiAlign halign, int vexpand, uiAlign valign);
 
+/** Detaches a grid child without destroying it. */
+_UI_EXTERN void uiGridDelete(uiGrid *g, uiControl *child);
+
 /**
  * Returns whether or not controls within the grid are padded.
  *
@@ -3186,6 +3218,12 @@ typedef struct uiImage uiImage;
  */
 _UI_EXTERN uiImage *uiNewImage(double width, double height);
 
+/** Creates an independently owned copy of an image and its representations. */
+_UI_EXTERN uiImage *uiImageCopy(const uiImage *image);
+
+/** Gets the image's logical width and height in points. */
+_UI_EXTERN void uiImageGetSize(const uiImage *image, double *width, double *height);
+
 /**
  * Frees the image container and all associated resources.
  *
@@ -3211,6 +3249,78 @@ _UI_EXTERN void uiFreeImage(uiImage *i);
  * @memberof uiImage
  */
 _UI_EXTERN void uiImageAppend(uiImage *i, void *pixels, int pixelWidth, int pixelHeight, int byteStride);
+
+/** A native toolbar that can be attached to one window at a time. */
+typedef struct uiToolbar uiToolbar;
+
+/** A borrowed button handle that remains valid until its toolbar is freed. */
+typedef struct uiToolbarItem uiToolbarItem;
+
+_UI_ENUM(uiToolbarDisplayMode) {
+	uiToolbarDisplayModeIconOnly = 0,
+	uiToolbarDisplayModeIconAndTextHorizontal = 1,
+	uiToolbarDisplayModeIconAndTextVertical = 2,
+	uiToolbarDisplayModeTextOnly = 3,
+};
+
+/** Creates an empty toolbar with its labels below its icons by default. */
+_UI_EXTERN uiToolbar *uiNewToolbar(void);
+/** Frees an unattached toolbar and its items. */
+_UI_EXTERN void uiFreeToolbar(uiToolbar *t);
+_UI_EXTERN uiToolbarDisplayMode uiToolbarGetDisplayMode(uiToolbar *t);
+/** Changes the display mode without invalidating item handles. */
+_UI_EXTERN void uiToolbarSetDisplayMode(uiToolbar *t, uiToolbarDisplayMode mode);
+
+/** Attaches a toolbar. Pass NULL to detach. Destroying a window also detaches its toolbar. */
+_UI_EXTERN void uiWindowSetToolbar(uiWindow *w, uiToolbar *t);
+/** Returns the attached toolbar, or NULL. */
+_UI_EXTERN uiToolbar *uiWindowToolbar(uiWindow *w);
+
+/** Appends a button before first attachment. The icon may be NULL. */
+_UI_EXTERN uiToolbarItem *uiToolbarAppendButton(uiToolbar *t, const char *text, uiImage *icon);
+/** Appends a toggle button before first attachment. The icon may be NULL. */
+_UI_EXTERN uiToolbarItem *uiToolbarAppendToggleButton(uiToolbar *t, const char *text, uiImage *icon);
+/** Appends a separator before first attachment. */
+_UI_EXTERN void uiToolbarAppendSeparator(uiToolbar *t);
+
+/** Returns a label that must be released with uiFreeText(). */
+_UI_EXTERN char *uiToolbarItemText(uiToolbarItem *item);
+_UI_EXTERN void uiToolbarItemSetText(uiToolbarItem *item, const char *text);
+/** Sets the icon. Pass NULL to clear it. */
+_UI_EXTERN void uiToolbarItemSetIcon(uiToolbarItem *item, uiImage *icon);
+/** Returns a tooltip that must be released with uiFreeText(). */
+_UI_EXTERN char *uiToolbarItemTooltip(uiToolbarItem *item);
+/** Sets the tooltip. An empty string clears it. */
+_UI_EXTERN void uiToolbarItemSetTooltip(uiToolbarItem *item, const char *tooltip);
+_UI_EXTERN int uiToolbarItemEnabled(uiToolbarItem *item);
+_UI_EXTERN void uiToolbarItemEnable(uiToolbarItem *item);
+_UI_EXTERN void uiToolbarItemDisable(uiToolbarItem *item);
+_UI_EXTERN void uiToolbarItemOnClicked(uiToolbarItem *item,
+	void (*f)(uiToolbarItem *, void *), void *data);
+_UI_EXTERN int uiToolbarItemChecked(uiToolbarItem *item);
+/** Sets a toggle item's checked state without invoking its callback. */
+_UI_EXTERN void uiToolbarItemSetChecked(uiToolbarItem *item, int checked);
+
+/** A control that displays an image. */
+typedef struct uiImageView uiImageView;
+#define uiImageView(this) ((uiImageView *) (this))
+
+_UI_ENUM(uiImageViewContentMode) {
+	uiImageViewContentCenter = 0, //!< Center the image at its logical size.
+	uiImageViewContentFit,        //!< Scale the image to fit while preserving its aspect ratio.
+};
+
+/** Creates an empty image view with the Fit content mode. */
+_UI_EXTERN uiImageView *uiNewImageView(void);
+
+/**
+ * Sets the image to display, or clears the view if image is NULL.
+ * The caller may free the source image after this call.
+ */
+_UI_EXTERN void uiImageViewSetImage(uiImageView *view, const uiImage *image);
+
+/** Sets the image view's scaling mode. */
+_UI_EXTERN void uiImageViewSetContentMode(uiImageView *view, uiImageViewContentMode mode);
 
 /**
  * @addtogroup table
