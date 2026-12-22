@@ -2574,16 +2574,16 @@ _UI_EXTERN uiTextStretch uiAttributeStretch(const uiAttribute *a);
 // color.
 _UI_EXTERN uiAttribute *uiNewColorAttribute(double r, double g, double b, double a);
 
-// uiAttributeColor() returns the text color stored in a. It is an
-// error to call this on a uiAttribute that does not hold a text color.
+// uiAttributeColor() returns the RGBA components of a text foreground or
+// background color. The attribute must have type uiAttributeTypeColor or
+// uiAttributeTypeBackground.
 _UI_EXTERN void uiAttributeColor(const uiAttribute *a, double *r, double *g, double *b, double *alpha);
 
 // uiNewBackgroundAttribute() creates a new uiAttribute that
 // changes the background color of the text it is applied to. It is an
-// error to specify an invalid color.
+// error to specify an invalid color. Use uiAttributeColor() to read
+// the stored color.
 _UI_EXTERN uiAttribute *uiNewBackgroundAttribute(double r, double g, double b, double a);
-
-// TODO reuse uiAttributeColor() for background colors, or make a new function...
 
 // uiUnderline specifies a type of underline to use on text.
 _UI_ENUM(uiUnderline) {
